@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>番地の梯子に天体を置く</title>
+<meta name="claude:search" content="プランク長から13回足すごとに一段上がる0〜55番地の梯子に、ブラックホール・月の軌道・太陽・銀河・観測可能な宇宙などの天体を置いていく動く図。印が梯子を自動で登り、段の下の端の整数と、その段の天体を右に示す。38〜52番地の帯は第08巻『宇宙の形』の受け持ち。宇宙のスケール、桁の梯子。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 左に 0〜55 番地の梯子、右に今の段の端（10^-41 m を 1 とする整数）と、その段の天体 */
+:root{
+  --bg:#f1eee7; --panel:#f8f6f1; --ink:#1e2a26; --muted:#5f6862; --line:#d3d0c6; --accent:#b5442c; --band:#e6dccb; --dim:#b9b5aa;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#121614;--panel:#1a1f1c;--ink:#e4e6e1;--muted:#9aa29c;--line:#2f3632;--accent:#e07a5f;--band:#2b2a22;--dim:#4a514c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding-inline:16px;padding-block:24px 40px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:20px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted)}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:760px){.main{grid-template-columns:1fr}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;min-width:0}
+canvas{width:100%;aspect-ratio:640/900;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.side{display:grid;gap:18px;min-width:0}
+.box{display:grid;gap:6px}
+.box h2{font-family:var(--f-disp);font-weight:600;font-size:1.05rem;margin:0}
+.box p{margin:0;font-size:.88rem;color:var(--muted)}
+.now{font-family:var(--f-disp);font-weight:800;font-size:1.9rem;line-height:1.3}
+.big{font-family:var(--f-mono);font-size:.78rem;word-break:break-all;line-height:1.5}
+.ticks{display:flex;gap:3px}
+.ticks span{width:14px;height:14px;border:1px solid var(--line);border-radius:2px}
+.ticks span.on{background:var(--accent);border-color:var(--accent)}
+ul.here{margin:0;padding-left:1.1em;font-size:.9rem}
+.note{font-size:.85rem;color:var(--muted);max-width:72ch;margin:0;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.note p{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>番地の梯子に天体を置く</h1>
+    <div class="sub">プランク長から 13 回足すごとに一段。38〜52 番地が第08巻の受け持ち</div>
+  </header>
+  <div class="main">
+    <div class="stage">
+      <canvas id="cv" width="640" height="900" aria-label="0番地から55番地までの梯子と、各番地に置かれた天体"></canvas>
+      <div class="ctrl">
+        <button id="play" type="button">一時停止</button>
+        <button id="step" type="button">一段進める</button>
+        <button id="reset" type="button">最初から</button>
+        <button id="slow" type="button">遅く</button>
+        <button id="fast" type="button">速く</button>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h2>いまの段</h2>
+        <div class="now" id="kNow">0 番地</div>
+        <div class="ticks" id="ticks"></div>
+        <p id="addNote">次の段の端まで、13 回足す</p>
+      </div>
+      <div class="box">
+        <h2>段の下の端（10⁻⁴¹ m を 1 とする整数）</h2>
+        <div class="big" id="lo"></div>
+        <p id="digits"></p>
+      </div>
+      <div class="box">
+        <h2>この段に置かれた天体</h2>
+        <ul class="here" id="here"><li>なし</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="note">
+    <p>下の端 t はプランク長 1,616,255（10⁻⁴¹ m を 1 とする単位）から始まる。t を 13 回足すと次の段の端になる。天体の大きさがその端に届けば一段上がり、届かなければそこがその天体の番地になる。図の中の計算は整数の足し算と大小の比較だけで、浮動小数は梯子を画面に置く位置の換算にだけ使っている。</p>
+    <p>色の帯は 38〜52 番地（第08巻の受け持ち）。34〜37 番地のブラックホール・中性子星・白色矮星・地球は帯の下に、ラニアケア超銀河団（53）と観測可能な宇宙（55）は帯の上にはみ出す。オールトの雲は、内縁の 44 番地と外縁の 45 番地の二段にまたがる。</p>
+    <p>大きさの取り方は、軌道・地平面・雲が半径、天体・星団・円盤・泡が直径。</p>
+  </div>
+</div>
+<script>
+const OBJS = [{"name": "太陽質量BH", "how": "地平の半径 2.95 km", "size": "295000000000000000000000000000000000000000000"}, {"name": "10太陽質量BH", "how": "地平の半径 29.5 km", "size": "2950000000000000000000000000000000000000000000"}, {"name": "中性子星", "how": "直径 20 km", "size": "2000000000000000000000000000000000000000000000"}, {"name": "白色矮星（シリウスB）", "how": "直径 1.2万 km", "size": "1200000000000000000000000000000000000000000000000"}, {"name": "地球", "how": "直径 12,742 km", "size": "1274200000000000000000000000000000000000000000000"}, {"name": "月の軌道", "how": "半径 384,400 km", "size": "38440000000000000000000000000000000000000000000000"}, {"name": "太陽", "how": "直径 1,392,700 km", "size": "139270000000000000000000000000000000000000000000000"}, {"name": "水星の軌道", "how": "半径 0.387 au", "size": "5789437596090000000000000000000000000000000000000000"}, {"name": "いて座A*", "how": "地平の半径 1.27×10^7 km", "size": "1270000000000000000000000000000000000000000000000000"}, {"name": "地球の軌道", "how": "半径 1 au", "size": "14959787070000000000000000000000000000000000000000000"}, {"name": "木星の軌道", "how": "半径 5.2 au", "size": "77790892764000000000000000000000000000000000000000000"}, {"name": "海王星の軌道", "how": "半径 30.1 au", "size": "450289590807000000000000000000000000000000000000000000"}, {"name": "M87*", "how": "地平の半径 1.9×10^10 km", "size": "1900000000000000000000000000000000000000000000000000000"}, {"name": "ヘリオポーズ", "how": "半径 120 au", "size": "1795174448400000000000000000000000000000000000000000000"}, {"name": "オールトの雲（内縁）", "how": "半径 2,000 au", "size": "29919574140000000000000000000000000000000000000000000000"}, {"name": "オールトの雲（外縁）", "how": "半径 10万 au", "size": "1495978707000000000000000000000000000000000000000000000000"}, {"name": "最寄りの恒星", "how": "距離 4.24 光年", "size": "4011349720374259200000000000000000000000000000000000000000"}, {"name": "散開星団", "how": "直径 10 光年", "size": "9460730472580800000000000000000000000000000000000000000000"}, {"name": "球状星団", "how": "直径 100 光年", "size": "94607304725808000000000000000000000000000000000000000000000"}, {"name": "天の川銀河の円盤", "how": "直径 10万光年", "size": "94607304725808000000000000000000000000000000000000000000000000"}, {"name": "局所銀河群", "how": "直径 1,000万光年", "size": "9460730472580800000000000000000000000000000000000000000000000000"}, {"name": "銀河団", "how": "直径 1,000万光年", "size": "9460730472580800000000000000000000000000000000000000000000000000"}, {"name": "大規模構造の泡", "how": "直径 1億光年", "size": "94607304725808000000000000000000000000000000000000000000000000000"}, {"name": "ラニアケア", "how": "直径 5.2億光年", "size": "491957984574201600000000000000000000000000000000000000000000000000"}, {"name": "観測可能な宇宙", "how": "半径 465億光年", "size": "43992396697500720000000000000000000000000000000000000000000000000000"}];
+const LP = 1616255n, TOP = 55;
+
+function times13(t){ let s = 0n; for(let i=0;i<13;i++) s = s + t; return s; }
+// 天体の番地：足し算と比較だけ
+function address(size){ let k=0, lo=LP, hi=times13(lo); while(hi <= size){ k++; lo=hi; hi=times13(hi); } return k; }
+const byK = {};
+for(const o of OBJS){ o.k = address(BigInt(o.size)); (byK[o.k] ||= []).push(o); }
+
+// 段の下の端を 0〜55 まで、13 回の足し算の途中も含めて持っておく
+const edges = [LP];
+for(let k=1;k<=TOP;k++) edges.push(times13(edges[k-1]));
+
+const cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const W = 640, H = 900, X0 = 70, Y0 = 870, DY = 15.3;   // 観察者側の表示
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let k = 0, sub = 0, playing = true, interval = 70, last = 0, hold = 0;
+
+function yOf(n){ return Y0 - n*DY; }  // 観察者側の表示
+
+function draw(){
+  const ink=css('--ink'), muted=css('--muted'), line=css('--line'), acc=css('--accent'), band=css('--band'), dim=css('--dim');
+  cx.clearRect(0,0,W,H);
+  // 受け持ちの帯
+  cx.fillStyle = band; cx.fillRect(X0-40, yOf(52)-DY/2, W-X0+30, DY*15);
+  cx.font = '600 12px "Shippori Mincho",serif'; cx.fillStyle = acc; cx.textAlign='left';
+  cx.fillText('第08巻 38〜52', X0+250, yOf(52)-DY/2-6);
+  // 梯子の柱
+  cx.strokeStyle = line; cx.lineWidth = 1.5;
+  cx.beginPath(); cx.moveTo(X0-8, yOf(0)+6); cx.lineTo(X0-8, yOf(TOP)-6); cx.moveTo(X0+8, yOf(0)+6); cx.lineTo(X0+8, yOf(TOP)-6); cx.stroke();
+  for(let n=0;n<=TOP;n++){
+    const y = yOf(n), reached = n <= k;
+    cx.strokeStyle = reached ? ink : dim; cx.lineWidth = reached ? 1.6 : 1;
+    cx.beginPath(); cx.moveTo(X0-8,y); cx.lineTo(X0+8,y); cx.stroke();
+    if(n%5===0 || n===52 || n===38){
+      cx.font='11px "JetBrains Mono",monospace'; cx.fillStyle = reached?ink:muted; cx.textAlign='right';
+      cx.fillText(n, X0-16, y+4);
+    }
+    const os = byK[n];
+    if(os){
+      cx.font = (n===k ? '600 ' : '') + '12px "Zen Kaku Gothic New",sans-serif';
+      cx.fillStyle = reached ? (n===k ? acc : ink) : dim; cx.textAlign='left';
+      cx.fillText(os.map(o=>o.name).join('・'), X0+22, y+4);
+      cx.beginPath(); cx.arc(X0+14, y, 2.5, 0, 7); cx.fill();
+    }
+  }
+  // 登っている印：13 回の足し算のうち sub 回目まで、次の段へ寄せて描く
+  const yy = yOf(k) - DY*sub/13;
+  cx.fillStyle = acc; cx.beginPath(); cx.arc(X0, yy, 6, 0, 7); cx.fill();
+  cx.font='11px "JetBrains Mono",monospace'; cx.fillStyle=muted; cx.textAlign='left';
+  cx.fillText('0 番地 = プランク長', X0+22, yOf(0)+4);
+}
+
+function panel(){
+  document.getElementById('kNow').textContent = k + ' 番地';
+  const t = document.getElementById('ticks'); t.innerHTML='';
+  for(let i=1;i<=13;i++){ const s=document.createElement('span'); if(i<=sub) s.className='on'; t.appendChild(s); }
+  document.getElementById('addNote').textContent = k<TOP ? `次の段の端まで、13 回足す（${sub} 回目）` : '55 番地。観測可能な宇宙の段';
+  const lo = edges[k].toString();
+  document.getElementById('lo').textContent = lo;
+  document.getElementById('digits').textContent = `${lo.length} 桁`;
+  const ul = document.getElementById('here'); ul.innerHTML='';
+  const os = byK[k];
+  if(!os){ const li=document.createElement('li'); li.textContent='なし'; ul.appendChild(li); }
+  else for(const o of os){ const li=document.createElement('li'); li.textContent=`${o.name}（${o.how}）`; ul.appendChild(li); }
+}
+
+function advance(){
+  if(k>=TOP){ return; }
+  sub++;
+  if(sub>=13){ sub=0; k++; if(byK[k]) hold = 12; }
+}
+
+function loop(ts){
+  if(playing && ts-last >= interval){
+    last = ts;
+    if(hold>0) hold--;
+    else if(k>=TOP){ hold = 40; k=0; sub=0; }
+    else advance();
+    draw(); panel();
+  }
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('play').onclick = e => { playing=!playing; e.target.textContent = playing?'一時停止':'再生'; };
+document.getElementById('step').onclick = () => { if(k<TOP){ k++; sub=0; } draw(); panel(); };
+document.getElementById('reset').onclick = () => { k=0; sub=0; hold=0; draw(); panel(); };
+document.getElementById('slow').onclick = () => { interval = Math.min(400, interval*2); };
+document.getElementById('fast').onclick = () => { interval = Math.max(10, Math.floor(interval/2)); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+draw(); panel(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
