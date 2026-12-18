@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図1-1　光円錐を一段ずつ降りる</title>
+<meta name="claude:search" content="光円錐 x²+z²=y² に乗る整数の点（ピタゴラス数）を、足し算だけの一歩で一段ずつ降ろしていく動く図。点は頂点に着かず、母線の上で止まる。円錐の内側と外側の点も同じ一歩で降ろし、止まる場所の違いを色で示す。ドラッグで立体を回せる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.2rem}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図1-1　光円錐を一段ずつ降りる</h1>
+    <div class="sub">x² + z² = y² の上の整数の点を、足し算だけの一歩で降ろす（y ≤ 65）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="step">一歩</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="4"></label>
+    </div>
+    <div class="ctrl" id="modes"></div>
+    <div class="read">
+      <div class="cell"><div class="k">いまの点 (x, z, y)</div><div class="v" id="r-p">—</div></div>
+      <div class="cell"><div class="k">x² + z² − y²</div><div class="v" id="r-k">0</div></div>
+      <div class="cell"><div class="k">降りた段の数</div><div class="v" id="r-n">0</div></div>
+      <div class="cell"><div class="k">止まった場所</div><div class="shape" id="r-s">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>光円錐 x² + z² = y² の上には、ピタゴラス数 (3, 4, 5) のような整数の点が乗っている。その点を次の一歩で降ろす。</p>
+    <div class="eq">x′ = x + 2z − 2y　　z′ = 2x + z − 2y　　y′ = 3y − 2x − 2z　（x′, z′ は符号を外す）</div>
+    <p>2 倍は 2 回足すこと、符号を外すのは大小の比較だけで、割り算も根号も使わない。この一歩は x² + z² − y² の値を変えない。円錐の上の点は円錐の上のまま、高さ y だけが減っていく。</p>
+    <p>「円錐の上」では、点は頂点（黒）に着かず、母線の上の (g, 0, g) か (0, g, g) で止まる。g は三つの数の最大公約数で、ピタゴラス数そのもの（互いに素）なら (1, 0, 1) か (0, 1, 1) になる。「内側」（x² + z² − y² = −1、時間の向き）の点は軸の上の (0, 0, 1) に、「外側」（= +1、空間の向き）の点は (1, 0, 0)・(0, 1, 0)・(1, 1, 1) のどれかに止まる。どこに止まるかは円錐のどちら側にいるかで決まり、一歩の作り方で決まっているのではない。</p>
+    <p class="note">図の操作：既定で降り始めの点を順に替えながら一歩ずつ降ろす。ボタンで円錐の上・内側・外側を切り替える。ドラッグで立体を回す。一歩と x² + z² − y² の値は整数の足し算と比較だけで出している（二乗は奇数を順に足して作る）。画面に置くための透視の換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const PTS={"0": [[0, 1, 1], [1, 0, 1], [0, 2, 2], [2, 0, 2], [0, 3, 3], [3, 0, 3], [0, 4, 4], [4, 0, 4], [0, 5, 5], [3, 4, 5], [4, 3, 5], [5, 0, 5], [0, 6, 6], [6, 0, 6], [0, 7, 7], [7, 0, 7], [0, 8, 8], [8, 0, 8], [0, 9, 9], [9, 0, 9], [0, 10, 10], [6, 8, 10], [8, 6, 10], [10, 0, 10], [0, 11, 11], [11, 0, 11], [0, 12, 12], [12, 0, 12], [0, 13, 13], [5, 12, 13], [12, 5, 13], [13, 0, 13], [0, 14, 14], [14, 0, 14], [0, 15, 15], [9, 12, 15], [12, 9, 15], [15, 0, 15], [0, 16, 16], [16, 0, 16], [0, 17, 17], [8, 15, 17], [15, 8, 17], [17, 0, 17], [0, 18, 18], [18, 0, 18], [0, 19, 19], [19, 0, 19], [0, 20, 20], [12, 16, 20], [16, 12, 20], [20, 0, 20], [0, 21, 21], [21, 0, 21], [0, 22, 22], [22, 0, 22], [0, 23, 23], [23, 0, 23], [0, 24, 24], [24, 0, 24], [0, 25, 25], [7, 24, 25], [15, 20, 25], [20, 15, 25], [24, 7, 25], [25, 0, 25], [0, 26, 26], [10, 24, 26], [24, 10, 26], [26, 0, 26], [0, 27, 27], [27, 0, 27], [0, 28, 28], [28, 0, 28], [0, 29, 29], [20, 21, 29], [21, 20, 29], [29, 0, 29], [0, 30, 30], [18, 24, 30], [24, 18, 30], [30, 0, 30], [0, 31, 31], [31, 0, 31], [0, 32, 32], [32, 0, 32], [0, 33, 33], [33, 0, 33], [0, 34, 34], [16, 30, 34], [30, 16, 34], [34, 0, 34], [0, 35, 35], [21, 28, 35], [28, 21, 35], [35, 0, 35], [0, 36, 36], [36, 0, 36], [0, 37, 37], [12, 35, 37], [35, 12, 37], [37, 0, 37], [0, 38, 38], [38, 0, 38], [0, 39, 39], [15, 36, 39], [36, 15, 39], [39, 0, 39], [0, 40, 40], [24, 32, 40], [32, 24, 40], [40, 0, 40], [0, 41, 41], [9, 40, 41], [40, 9, 41], [41, 0, 41], [0, 42, 42], [42, 0, 42], [0, 43, 43], [43, 0, 43], [0, 44, 44], [44, 0, 44], [0, 45, 45], [27, 36, 45], [36, 27, 45], [45, 0, 45], [0, 46, 46], [46, 0, 46], [0, 47, 47], [47, 0, 47], [0, 48, 48], [48, 0, 48], [0, 49, 49], [49, 0, 49], [0, 50, 50], [14, 48, 50], [30, 40, 50], [40, 30, 50], [48, 14, 50], [50, 0, 50], [0, 51, 51], [24, 45, 51], [45, 24, 51], [51, 0, 51], [0, 52, 52], [20, 48, 52], [48, 20, 52], [52, 0, 52], [0, 53, 53], [28, 45, 53], [45, 28, 53], [53, 0, 53], [0, 54, 54], [54, 0, 54], [0, 55, 55], [33, 44, 55], [44, 33, 55], [55, 0, 55], [0, 56, 56], [56, 0, 56], [0, 57, 57], [57, 0, 57], [0, 58, 58], [40, 42, 58], [42, 40, 58], [58, 0, 58], [0, 59, 59], [59, 0, 59], [0, 60, 60], [36, 48, 60], [48, 36, 60], [60, 0, 60], [0, 61, 61], [11, 60, 61], [60, 11, 61], [61, 0, 61], [0, 62, 62], [62, 0, 62], [0, 63, 63], [63, 0, 63], [0, 64, 64], [64, 0, 64], [0, 65, 65], [16, 63, 65], [25, 60, 65], [33, 56, 65], [39, 52, 65], [52, 39, 65], [56, 33, 65], [60, 25, 65], [63, 16, 65], [65, 0, 65]], "-1": [[0, 0, 1], [2, 2, 3], [4, 8, 9], [8, 4, 9], [12, 12, 17], [6, 18, 19], [18, 6, 19], [8, 32, 33], [32, 8, 33], [18, 30, 35], [30, 18, 35], [10, 50, 51], [22, 46, 51], [34, 38, 51], [38, 34, 51], [46, 22, 51], [50, 10, 51]], "1": [[1, 1, 1], [1, 2, 2], [2, 1, 2], [1, 3, 3], [3, 1, 3], [1, 4, 4], [4, 1, 4], [1, 5, 5], [5, 1, 5], [1, 6, 6], [6, 1, 6], [1, 7, 7], [5, 5, 7], [7, 1, 7], [1, 8, 8], [4, 7, 8], [7, 4, 8], [8, 1, 8], [1, 9, 9], [9, 1, 9], [1, 10, 10], [10, 1, 10], [1, 11, 11], [11, 1, 11], [1, 12, 12], [8, 9, 12], [9, 8, 12], [12, 1, 12], [1, 13, 13], [7, 11, 13], [11, 7, 13], [13, 1, 13], [1, 14, 14], [14, 1, 14], [1, 15, 15], [15, 1, 15], [1, 16, 16], [16, 1, 16], [1, 17, 17], [11, 13, 17], [13, 11, 17], [17, 1, 17], [1, 18, 18], [6, 17, 18], [10, 15, 18], [15, 10, 18], [17, 6, 18], [18, 1, 18], [1, 19, 19], [19, 1, 19], [1, 20, 20], [20, 1, 20], [1, 21, 21], [9, 19, 21], [19, 9, 21], [21, 1, 21], [1, 22, 22], [14, 17, 22], [17, 14, 22], [22, 1, 22], [1, 23, 23], [13, 19, 23], [19, 13, 23], [23, 1, 23], [1, 24, 24], [24, 1, 24], [1, 25, 25], [25, 1, 25], [1, 26, 26], [26, 1, 26], [1, 27, 27], [17, 21, 27], [21, 17, 27], [27, 1, 27], [1, 28, 28], [16, 23, 28], [23, 16, 28], [28, 1, 28], [1, 29, 29], [29, 1, 29], [1, 30, 30], [15, 26, 30], [26, 15, 30], [30, 1, 30], [1, 31, 31], [11, 29, 31], [29, 11, 31], [31, 1, 31], [1, 32, 32], [8, 31, 32], [20, 25, 32], [25, 20, 32], [31, 8, 32], [32, 1, 32], [1, 33, 33], [19, 27, 33], [27, 19, 33], [33, 1, 33], [1, 34, 34], [14, 31, 34], [31, 14, 34], [34, 1, 34], [1, 35, 35], [35, 1, 35], [1, 36, 36], [36, 1, 36], [1, 37, 37], [23, 29, 37], [29, 23, 37], [37, 1, 37], [1, 38, 38], [17, 34, 38], [22, 31, 38], [31, 22, 38], [34, 17, 38], [38, 1, 38], [1, 39, 39], [39, 1, 39], [1, 40, 40], [40, 1, 40], [1, 41, 41], [29, 29, 41], [41, 1, 41], [1, 42, 42], [26, 33, 42], [33, 26, 42], [42, 1, 42], [1, 43, 43], [13, 41, 43], [25, 35, 43], [35, 25, 43], [41, 13, 43], [43, 1, 43], [1, 44, 44], [16, 41, 44], [41, 16, 44], [44, 1, 44], [1, 45, 45], [45, 1, 45], [1, 46, 46], [31, 34, 46], [34, 31, 46], [46, 1, 46], [1, 47, 47], [19, 43, 47], [23, 41, 47], [29, 37, 47], [37, 29, 47], [41, 23, 47], [43, 19, 47], [47, 1, 47], [1, 48, 48], [28, 39, 48], [39, 28, 48], [48, 1, 48], [1, 49, 49], [49, 1, 49], [1, 50, 50], [10, 49, 50], [49, 10, 50], [50, 1, 50], [1, 51, 51], [51, 1, 51], [1, 52, 52], [32, 41, 52], [41, 32, 52], [52, 1, 52], [1, 53, 53], [31, 43, 53], [43, 31, 53], [53, 1, 53], [1, 54, 54], [54, 1, 54], [1, 55, 55], [25, 49, 55], [49, 25, 55], [55, 1, 55], [1, 56, 56], [56, 1, 56], [1, 57, 57], [15, 55, 57], [21, 53, 57], [35, 45, 57], [45, 35, 57], [53, 21, 57], [55, 15, 57], [57, 1, 57], [1, 58, 58], [34, 47, 58], [47, 34, 58], [58, 1, 58], [1, 59, 59], [59, 1, 59], [1, 60, 60], [24, 55, 60], [55, 24, 60], [60, 1, 60], [1, 61, 61], [61, 1, 61], [1, 62, 62], [38, 49, 62], [49, 38, 62], [62, 1, 62], [1, 63, 63], [37, 51, 63], [51, 37, 63], [63, 1, 63], [1, 64, 64], [31, 56, 64], [56, 31, 64], [64, 1, 64], [1, 65, 65], [65, 1, 65]]}, STARTS={"0": [[16, 63, 65], [25, 60, 65], [33, 56, 65], [39, 52, 65], [11, 60, 61], [36, 48, 60], [40, 42, 58], [33, 44, 55]], "-1": [[10, 50, 51], [22, 46, 51], [34, 38, 51], [18, 30, 35], [8, 32, 33], [6, 18, 19]], "1": [[1, 65, 65], [31, 56, 64], [37, 51, 63], [38, 49, 62], [24, 55, 60], [34, 47, 58]]};
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const H=65;
+let mode='0', si=0, path=[], done=false, playing=true, acc=0, hold=0;
+let rotX=0.42, rotY=-0.55, drag=false, lx=0, ly=0;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---- 整数だけの計算 ----
+const SQ=[0]; for(let n=1;n<=2*H+4;n++) SQ.push(SQ[n-1]+n+n-1);        // 奇数を足して二乗
+const ab=v=>v<0?-v:v;
+function step([x,z,y]){ return [ab(x+z+z-y-y), ab(x+x+z-y-y), y+y+y-x-x-z-z]; }
+function K([x,z,y]){ return SQ[x]+SQ[z]-SQ[y]; }
+function startPath(){ path=[STARTS[mode][si]]; done=false; hold=0; }
+function advance(){
+  if(done){ if(++hold>3){ si=(si+1)%STARTS[mode].length; startPath(); } return; }
+  const cur=path[path.length-1], nx=step(cur);
+  if(nx[2]>=0 && nx[2]<cur[2]) path.push(nx); else done=true;
+}
+function endName(p){
+  const [x,z,y]=p;
+  if(mode==='0') return (z===0?'母線 ('+x+', 0, '+y+')':'母線 (0, '+z+', '+y+')');
+  if(mode==='-1') return '軸 (0, 0, 1)';
+  return '('+x+', '+z+', '+y+')';
+}
+
+// ---- 観察者側の表示（ここだけ小数） ----
+let VIEW={s:14*24/H, cx:480, cy:300, yc:H/2};
+function proj(x,y,z){
+  const s=VIEW.s;
+  let X=x*s, Y=-(y-VIEW.yc)*s, Z=z*s;
+  const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rotX)-z1*Math.sin(rotX), z2=Y*Math.sin(rotX)+z1*Math.cos(rotX);
+  const f=900/(900+z2+300);
+  return {x:VIEW.cx+x1*f, y:VIEW.cy+y2*f, z:z2};
+}
+function colOf(m){ return m==='0'?css('--par'):(m==='-1'?css('--ell'):css('--hyp')); }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  VIEW={s:14*24/H, cx:480, cy:330, yc:H/2}; scene(true);
+  // 頂点のまわりを拡大した枠（y ≤ 6 あたり）
+  const bx=600,by=470,bw=340,bh=230;
+  ctx.save(); ctx.fillStyle=css('--panel'); ctx.fillRect(bx,by,bw,bh); ctx.strokeStyle=css('--line'); ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,bh);
+  ctx.beginPath(); ctx.rect(bx,by,bw,bh); ctx.clip();
+  VIEW={s:14*24/H*9, cx:bx+bw/2, cy:by+bh*0.72, yc:0}; scene(false);
+  ctx.restore();
+  ctx.fillStyle=css('--muted'); ctx.font='20px '+css('--f-body'); ctx.fillText('頂点のまわり（9 倍）',bx+8,by+24);
+  readout();
+}
+function scene(main){
+  const col=colOf(mode);
+  // 円錐（上半分）：母線 24 本と縁の輪
+  ctx.strokeStyle=css('--cone'); ctx.lineWidth=1; ctx.globalAlpha=.5;
+  const Hs=main?H:8;
+  for(let i=0;i<24;i++){ const t=i/24*2*Math.PI, a=proj(Hs*Math.cos(t),Hs,Hs*Math.sin(t)), b=proj(0,0,0);
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+  if(main){ ctx.beginPath(); for(let i=0;i<=64;i++){const t=i/64*2*Math.PI,q=proj(H*Math.cos(t),H,H*Math.sin(t)); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke(); }
+  // 母線 x 軸側と z 軸側（止まる場所）を太く
+  ctx.globalAlpha=.9; ctx.lineWidth=2; ctx.strokeStyle=css('--muted');
+  [[1,0],[0,1]].forEach(([u,w])=>{const a=proj(0,0,0),b=proj(u*Hs,Hs,w*Hs); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();});
+  // 軸
+  ctx.setLineDash([4,4]); {const a=proj(0,0,0),b=proj(0,Hs,0); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();} ctx.setLineDash([]);
+  ctx.globalAlpha=1;
+  // この面の整数の点（四方向に写す）
+  const P=[];
+  for(const [x,z,y] of PTS[mode]) if(main||y<=10) for(const sx of [1,-1]) for(const sz of [1,-1]){ if((x===0&&sx<0)||(z===0&&sz<0)) continue; const q=proj(sx*x,y,sz*z); P.push(q); }
+  P.sort((a,b)=>b.z-a.z);
+  ctx.fillStyle=col; ctx.globalAlpha=.28; for(const q of P){ ctx.beginPath(); ctx.arc(q.x,q.y,2.2,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // 降りる道
+  ctx.strokeStyle=col; ctx.lineWidth=3;
+  ctx.beginPath(); path.forEach((p,i)=>{const q=proj(p[0],p[2],p[1]); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);}); ctx.stroke();
+  path.forEach((p,i)=>{const q=proj(p[0],p[2],p[1]); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(q.x,q.y,i===path.length-1?7:4.5,0,7); ctx.fill();});
+  if(done){ const p=path[path.length-1], q=proj(p[0],p[2],p[1]); ctx.strokeStyle=css('--ink'); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(q.x,q.y,12,0,7); ctx.stroke(); }
+  // 頂点
+  const v=proj(0,0,0); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(v.x,v.y,5,0,7); ctx.fill();
+  if(main){ ctx.font='600 22px '+css('--f-body'); ctx.fillText('頂点 (0, 0, 0)', v.x+12, v.y+24); }
+  else { ctx.font='18px '+css('--f-body'); ctx.fillText('頂点', v.x+10, v.y+20); }
+}
+function readout(){
+  const col=colOf(mode);
+  const cur=path[path.length-1];
+  document.getElementById('r-p').textContent=`(${cur[0]}, ${cur[1]}, ${cur[2]})`;
+  const k=K(cur); document.getElementById('r-k').textContent=(k>0?'+':k<0?'−':'')+Math.abs(k);
+  document.getElementById('r-n').textContent=path.length-1;
+  const rs=document.getElementById('r-s'); rs.textContent=done?endName(cur):'降りている'; rs.style.color=done?col:css('--muted');
+}
+const MODES=[['0','円錐の上'],['-1','内側（時間の向き）'],['1','外側（空間の向き）']];
+const mEl=document.getElementById('modes');
+MODES.forEach(([m,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{mode=m;si=0;startPath();mark();draw();};mEl.appendChild(b);});
+function mark(){[...mEl.children].forEach((b,i)=>b.classList.toggle('on',MODES[i][0]===mode));}
+
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; const per=2400/ +document.getElementById('speed').value;
+    if(acc>=per){acc=0; advance(); draw();} }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{playing=false; document.getElementById('play').textContent='再生'; advance(); draw();};
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; rotX+=(e.clientY-ly)*.01; lx=e.clientX; ly=e.clientY; draw(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+startPath(); mark(); draw(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>図1-2　ノードで裏返る双曲面</title>
+<meta name="claude:search" content="フィボナッチ数の組 (p, q) のノルム N = p² − pq − q² が一歩ごとに +1 と −1 を行き来し、格子点の双曲面が円錐 x²+y²=5z² を跨いで一葉と二葉に裏返る動く図。右に法 m のフィボナッチの輪とノルムの列を示す。法 13 ではノードごとに裏返り、法 11 では裏返らない。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 左に格子点の双曲面、右にフィボナッチの輪とノルムの列。狭い画面では縦に積む */
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --plus:#1f5fa8; --minus:#b0452a; --glow:#e0a800;
+  --c0:#1f5fa8; --c1:#b0452a; --c2:#3d7d4f; --c3:#8a5a9e;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--plus:#6fa8ec;--minus:#ec8a6c;--glow:#f0c53a;--c0:#6fa8ec;--c1:#ec8a6c;--c2:#7cc490;--c3:#c39ad6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--plus:#6fa8ec;--minus:#ec8a6c;--glow:#f0c53a;--c0:#6fa8ec;--c1:#ec8a6c;--c2:#7cc490;--c3:#c39ad6;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding-inline:16px;padding-block:24px 40px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:18px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.3rem);line-height:1.25;margin:0;text-wrap:balance}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.lead{max-width:64ch;margin:0}
+.main{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.main{grid-template-columns:1fr}}
+.stage,.side{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;min-width:0}
+#cv{width:100%;aspect-ratio:1/1;display:block;touch-action:none;cursor:grab}
+#ring{width:100%;max-width:340px;aspect-ratio:1/1;justify-self:center;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.88rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 11px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mods button{font-family:var(--f-mono);min-width:52px}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.7rem;line-height:1.2}
+.eq{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}
+.kv span{font-size:.8rem;color:var(--muted)}
+.kv b{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums}
+h2{font-family:var(--f-disp);font-weight:600;font-size:1rem;margin:4px 0 0}
+.strip{font-family:var(--f-mono);font-size:.95rem;display:flex;flex-wrap:wrap;gap:3px}
+.strip i{font-style:normal;width:1.35em;text-align:center;border-radius:3px;color:var(--muted)}
+.strip i.p{color:var(--plus)} .strip i.m{color:var(--minus)}
+.strip i.node{outline:2px solid var(--glow);font-weight:600}
+.nodes{font-family:var(--f-mono);font-size:.85rem;line-height:1.6;max-height:9.6em;overflow:auto}
+.nodes .p{color:var(--plus)} .nodes .m{color:var(--minus)}
+.flash{font-weight:700;min-height:1.6em}
+.note{font-size:.8rem;color:var(--muted);max-width:72ch;margin:0;border-top:1px solid var(--line);padding-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>図1-2　ノードで裏返る双曲面</h1>
+    <div class="sub">N = p² − pq − q²　（p, q）＝（F(n+1), F(n)）を法 m で読む</div>
+  </header>
+  <div class="main">
+    <section class="stage">
+      <canvas id="cv" aria-label="格子点でできた双曲面"></canvas>
+      <div class="shape" id="shape">一葉双曲面</div>
+      <div class="eq" id="eq"></div>
+      <div class="ctrl">
+        <button id="play" type="button">一時停止</button>
+        <button id="one" type="button">一歩進める</button>
+        <button id="again" type="button">最初から</button>
+        <label for="spd">速さ <input id="spd" type="range" min="1" max="6" step="1" value="3"></label>
+      </div>
+      <div class="ctrl mods" id="mods"></div>
+    </section>
+
+    <aside class="side">
+      <canvas id="ring" width="680" height="680" aria-label="法 m のフィボナッチの輪"></canvas>
+      <div class="kv">
+        <span>法 m</span><b id="vm">13</b>
+        <span>歩数 n</span><b id="vn">0</b>
+        <span>0 の間隔 α</span><b id="va">…</b>
+        <span>この歩の N</span><b id="vN">+1</b>
+      </div>
+      <div class="flash" id="flash"></div>
+      <h2>毎歩の N（枠はノード）</h2>
+      <div class="strip" id="strip"></div>
+      <h2>ノードで読んだ N と区間の頭 h</h2>
+      <div class="nodes" id="nodes"></div>
+    </aside>
+  </div>
+  <p class="lead">右の輪の上で、法 m のフィボナッチ数を一歩ずつ足していきます。0 に着地した所がノードです。ノードに着くたびに、その場のノルム N の符号で左の立体を決めます。N ＝ +1 なら一葉、N ＝ −1 なら二葉です。法 13 ではノードごとに円錐を通って裏返り、法 11 では一度も裏返りません。</p>
+  <p class="note">N は余りだけで計算しています。掛け算は足し算の繰り返しで、法 m の 1 を +1、m − 1 を −1 と読みます。ノードでは q ≡ 0 なので、N ≡ h²（頭の 2 乗）になります。立体は (2p − q)² − 5q² ＝ 4N を q の軸のまわりに回した x² + y² − 5z² ＝ K の格子点で、K を ±48 に置いています。回転軸の選び方は見立てです。K が 0 を通る瞬間が円錐です。点の選び方は整数の比較だけで決まり、画面に置くための換算だけ浮動小数を使っています（観察者側の表示）。</p>
+</div>
+
+<script>
+(function(){
+  const MODS=[5,7,11,13,17];
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- 整数だけの算術 ----
+  let m=13;
+  function addm(x,y){let s=x+y;if(s>=m)s-=m;return s;}
+  function mulm(x,y){let s=0;for(let i=0;i<y;i++)s=addm(s,x);return s;}     // 足し算の繰り返し
+  function negm(x){return x===0?0:m-x;}
+  function normSign(p,q){                       // N = p² − pq − q² を法 m で読む
+    const r=addm(addm(mulm(p,p),negm(mulm(p,q))),negm(mulm(q,q)));
+    return r===1?1:(r===m-1?-1:0);
+  }
+
+  // ---- 状態 ----
+  let a,b,n,trail,blocks,nodes,strip,alpha,K,target,holdCone;
+  const KMAX=48;
+  function reset(){
+    a=0;b=1;n=0;trail=[0];blocks=[0];alpha=0;
+    nodes=[{n:0,N:1,h:1}];strip=[{N:1,node:true}];
+    K=KMAX;target=KMAX;holdCone=0;
+    document.getElementById('flash').textContent='';
+    paintSide();
+  }
+  function step(){
+    const c=addm(a,b);a=b;b=c;n++;
+    const N=normSign(b,a);
+    const isNode=(a===0);
+    trail.push(a);blocks.push(nodes.length-1);
+    strip.push({N,node:isNode});if(strip.length>35)strip.shift();
+    if(isNode){
+      if(!alpha)alpha=n;
+      const prev=nodes[nodes.length-1].N;
+      nodes.push({n,N,h:b});
+      const fl=document.getElementById('flash');
+      if(N!==prev){target=N*KMAX;fl.textContent='ノード n＝'+n+'：裏返る（'+(prev>0?'一葉':'二葉')+' → '+(N>0?'一葉':'二葉')+'）';fl.style.color=css(N>0?'--plus':'--minus');}
+      else{fl.textContent='ノード n＝'+n+'：裏返らない（'+(N>0?'一葉':'二葉')+'のまま）';fl.style.color=css('--muted');}
+    }
+    if(a===0&&b===1){trail=[0];blocks=[nodes.length-1];}    // 一周したら輪の弦を描き直す
+    paintSide();
+  }
+
+  // ---- 右の表示 ----
+  function paintSide(){
+    document.getElementById('vm').textContent=m;
+    document.getElementById('vn').textContent=n;
+    document.getElementById('va').textContent=alpha?alpha+(alpha%2?'（奇数）':'（偶数）'):'…';
+    const N=strip[strip.length-1].N;
+    document.getElementById('vN').textContent=N>0?'+1':'−1';
+    document.getElementById('strip').innerHTML=strip.map(s=>'<i class="'+(s.N>0?'p':'m')+(s.node?' node':'')+'">'+(s.N>0?'+':'−')+'</i>').join('');
+    document.getElementById('nodes').innerHTML=nodes.slice().reverse().map(o=>{
+      const h2=mulm(o.h,o.h);
+      return '<div>n＝'+String(o.n).padStart(3,' ')+'　<span class="'+(o.N>0?'p':'m')+'">N＝'+(o.N>0?'+1':'−1')+' '+(o.N>0?'一葉':'二葉')+'</span>　h＝'+o.h+'　h²≡'+h2+'</div>';
+    }).join('');
+    drawRing();
+  }
+  const rc=document.getElementById('ring'),rg=rc.getContext('2d'),RW=rc.width,RC=RW/2,RR=RW*0.38;
+  function rpt(k){const t=-Math.PI/2+k/m*Math.PI*2;return [RC+Math.cos(t)*RR,RC+Math.sin(t)*RR];}  // 観察者側の表示
+  function drawRing(){
+    const cols=[css('--c0'),css('--c1'),css('--c2'),css('--c3')],muted=css('--muted'),line=css('--line'),glow=css('--glow'),ink=css('--ink');
+    rg.clearRect(0,0,RW,RW);
+    rg.beginPath();rg.arc(RC,RC,RR,0,7);rg.strokeStyle=line;rg.lineWidth=2;rg.stroke();
+    for(let k=0;k<m;k++){const [x,y]=rpt(k);rg.beginPath();rg.arc(x,y,k===0?11:6,0,7);rg.fillStyle=k===0?glow:muted;rg.fill();
+      const t=-Math.PI/2+k/m*Math.PI*2;rg.fillStyle=muted;rg.font='500 24px "JetBrains Mono",monospace';rg.textAlign='center';rg.textBaseline='middle';rg.fillText(k,RC+Math.cos(t)*(RR+36),RC+Math.sin(t)*(RR+36));}
+    rg.lineWidth=3;
+    for(let i=1;i<trail.length;i++){const [x0,y0]=rpt(trail[i-1]),[x1,y1]=rpt(trail[i]);rg.strokeStyle=cols[blocks[i]%4];rg.globalAlpha=i===trail.length-1?1:0.55;rg.beginPath();rg.moveTo(x0,y0);rg.lineTo(x1,y1);rg.stroke();}
+    rg.globalAlpha=1;
+    const [cx,cy]=rpt(a);rg.strokeStyle=glow;rg.lineWidth=5;rg.beginPath();rg.arc(cx,cy,18,0,7);rg.stroke();
+    const N=strip[strip.length-1].N;
+    rg.fillStyle=css(N>0?'--plus':'--minus');rg.font='600 84px "JetBrains Mono",monospace';rg.fillText(N>0?'+1':'−1',RC,RC-12);
+    rg.fillStyle=ink;rg.font='400 26px "Zen Kaku Gothic New",sans-serif';rg.fillText('法 '+m+'　n＝'+n,RC,RC+52);
+  }
+
+  // ---- 左の立体 ----
+  const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+  const NX=12,NZ=7;
+  const SQ=[];for(let v=-NX;v<=NX;v++){let s=0;for(let i=0;i<Math.abs(v);i++)s+=Math.abs(v);SQ[v+NX]=s;}   // 足し算で二乗
+  const SQ5=[];for(let z=-NZ;z<=NZ;z++){const s=SQ[z+NX];SQ5[z+NZ]=s+s+s+s+s;}                           // 5 倍は 5 回足す
+  let yaw=0.6,pitch=0.32,drag=null;
+  cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,yaw,pitch];cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*0.01;pitch=Math.max(-1.4,Math.min(1.4,drag[3]+(e.clientY-drag[1])*0.01));});
+  cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+  function resize(){const d=devicePixelRatio||1,w=cv.clientWidth;cv.width=Math.round(w*d);cv.height=Math.round(w*d);}
+  addEventListener('resize',resize);resize();
+  function shapeName(){return K>0?'一葉双曲面':(K===0?'円錐':'二葉双曲面');}
+  function draw3d(){
+    const W=cv.width,H=cv.height;ctx.clearRect(0,0,W,H);
+    const dark=getComputedStyle(document.documentElement).colorScheme==='dark',L=dark?62:46;
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const S=W/(2*NX)*0.7,D=40;
+    function proj(x,y,z){const X=cy*x+sy*y,Y0=-sy*x+cy*y;const Yv=cp*z*1.6-sp*Y0,Zd=sp*z*1.6+cp*Y0;const f=D/(D+Zd);return [W/2+X*S*f,H/2-Yv*S*f,Zd,f];}  // 観察者側の表示
+    const w=6,pts=[];
+    for(let x=-NX;x<=NX;x++)for(let y=-NX;y<=NX;y++)for(let z=-NZ;z<=NZ;z++){
+      const r2=SQ[x+NX]+SQ[y+NX];if(r2>SQ[0])continue;   // 半径 12 の円筒の内側だけ
+      const q=r2-SQ5[z+NZ];
+      const d=q>K?q-K:K-q;if(d>w)continue;
+      const pr=proj(x,y,z);pts.push([pr[2],pr[0],pr[1],pr[3],z,d===0]);
+    }
+    pts.sort((u,v)=>v[0]-u[0]);
+    const dpr=devicePixelRatio||1,base=K>0?212:(K<0?12:44);
+    for(const t of pts){
+      const r=(t[5]?3.4:1.9)*t[3]*dpr*(W/(700*dpr)+0.4);
+      ctx.fillStyle='hsl('+(base+t[4]*3)+',75%,'+(t[5]?L:L+10)+'%)';
+      ctx.globalAlpha=t[5]?1:0.6;ctx.beginPath();ctx.arc(t[1],t[2],r,0,6.2832);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    document.getElementById('shape').textContent=shapeName();
+    document.getElementById('shape').style.color=css(K>0?'--plus':(K<0?'--minus':'--glow'));
+    document.getElementById('eq').textContent='x² + y² − 5z² = '+(K<0?'−'+(-K):K);
+  }
+
+  // ---- 操作 ----
+  let playing=!reduce,last=0,lastK=0;
+  const playBtn=document.getElementById('play');
+  const setPlay=p=>{playing=p;playBtn.textContent=p?'一時停止':'再生';};
+  playBtn.onclick=()=>setPlay(!playing);
+  document.getElementById('one').onclick=()=>{setPlay(false);K=target;step();};
+  document.getElementById('again').onclick=()=>reset();
+  const spd=document.getElementById('spd');
+  const modsEl=document.getElementById('mods');
+  MODS.forEach(v=>{const bt=document.createElement('button');bt.type='button';bt.textContent='法 '+v;bt.onclick=()=>{m=v;markMods();reset();};modsEl.appendChild(bt);});
+  function markMods(){[...modsEl.children].forEach(bt=>bt.classList.toggle('on',bt.textContent==='法 '+m));}
+
+  function frame(now){
+    if(K!==target){                                  // 円錐を通って裏返る
+      if(now-lastK>28){
+        if(K===0&&holdCone<14){holdCone++;}
+        else{K+=target>K?4:-4;if(K!==0)holdCone=0;}
+        lastK=now;
+      }
+    }else if(playing&&now-last>1500/(+spd.value)){
+      step();last=now;
+    }
+    if(playing&&!drag)yaw+=0.003;
+    draw3d();
+    requestAnimationFrame(frame);
+  }
+  markMods();reset();setPlay(playing);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

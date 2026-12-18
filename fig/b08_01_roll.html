@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図1-3　無重力の円錐を転がる球は頂点に集まらない</title>
+<meta name="claude:search" content="重力のない光円錐の面の上を、7 個の球が整数の一歩で転がる動く図。球は頂点のまわりを約 255° 回って離れていき、頂点には一つも集まらない。右上に円錐を切り開いた平面を示し、そこでは球の道がまっすぐな直線になる。ドラッグで立体を回せる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;font-family:var(--f-mono);font-size:.85rem;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:400}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図1-3　無重力の円錐を転がる球は頂点に集まらない</h1>
+    <div class="sub">切り開いた面の上で (X, Y) に (3, 0) を足していくだけ ── 円錐 x² + z² = y² に巻き戻して見る</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="step">一歩</button>
+      <button id="again">最初から</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">歩数</div><div class="v" id="r-n">0</div></div>
+      <div class="cell"><div class="k">頂点に着いた球</div><div class="v" id="r-a">0 / 7</div></div>
+      <div class="cell"><div class="k">いちばん近づいた距離²（最小）</div><div class="v" id="r-m">—</div></div>
+    </div>
+    <table><thead><tr><th>球</th><th>L = X·Vy − Y·Vx</th><th>いまの距離²</th><th>いちばん近づいた距離²</th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+
+  <section class="desc">
+    <p>重力のない円錐の面の上では、球は面に沿っていちばん短い道を進む。円錐を母線で切り開いて平らにすると、その道は直線になる（右上の枠）。この図では、切り開いた面の上の球の位置 (X, Y) に、毎歩 (Vx, Vy) = (3, 0) を足すだけで球を進める。</p>
+    <div class="eq">X′ = X + Vx　Y′ = Y + Vy　　D′ = D + V²　距離²′ = 距離² + 2D + V²　（D = X·Vx + Y·Vy、V² = Vx² + Vy²）</div>
+    <p>頂点からの距離² と、近づいているか遠ざかっているか（D の符号）も足し算だけで更新する。L = X·Vy − Y·Vx は一歩ごとに変わらない（角運動量にあたる量）。球は D が負から 0 以上に変わるところで頂点にいちばん近づき、その距離² は L² ÷ V² の整数（ここでは 2², 4², …）にちょうど一致する。そこで向きを変えて遠ざかっていく。</p>
+    <p>円錐に巻き戻すと、直線は頂点のまわりを回る曲線になる。x² + z² = y² の円錐では、切り開いた面の角度が √2 倍に引き伸ばされるので、球は頂点のまわりを 180° × √2、約 255° 回ってから離れる。7 個の球のどれも頂点には集まらない。頂点へまっすぐ入るのは L = 0、つまり母線の向きに転がした球だけで、図ではその球を置いていない。球を頂点に集めるには、円錐の軸に沿って引く力が要る。</p>
+    <p class="note">図の操作：既定で 7 個の球を同時に転がし、端まで行くと最初から転がし直す。ドラッグで立体を回す。位置・距離²・D・L はすべて整数の足し算と比較で出している。切り開いた面から円錐へ巻き戻す角度の換算（√2 倍）と透視の換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const X0=-90, V=[3,0], BS=[2,4,6,8,11,15,20], NSTEP=60;
+const COLS=['--ell','--par','--hyp','--ell','--par','--hyp','--ell'];
+let balls=[], n=0, playing=true, acc=0, hold=0;
+let rotX=0.42, rotY=-0.55, drag=false, lx=0, ly=0;
+
+// ---- 整数だけの計算 ----
+function mul(a,b){ let s=0, m=b<0?-b:b; for(let i=0;i<m;i++) s+=a; return b<0?-s:s; }   // 掛け算は足し算のくり返し（初めの一度だけ）
+const V2=mul(V[0],V[0])+mul(V[1],V[1]);
+function reset(){
+  n=0; hold=0;
+  balls=BS.map(b=>{ const X=X0,Y=b;
+    const r2=mul(X,X)+mul(Y,Y), D=mul(X,V[0])+mul(Y,V[1]), L=mul(X,V[1])-mul(Y,V[0]);
+    return {X,Y,r2,D,L,min:null,trail:[[X,Y]]}; });
+}
+function step(){
+  for(const b of balls){
+    const r2n=b.r2+b.D+b.D+V2, Dn=b.D+V2;
+    if(b.D<0 && Dn>=0) b.min=r2n;        // 近づく → 遠ざかる に変わる歩
+    b.X+=V[0]; b.Y+=V[1]; b.r2=r2n; b.D=Dn;
+    b.L=mul(b.X,V[1])-mul(b.Y,V[0]);     // 確かめ：L は変わらない
+    b.trail.push([b.X,b.Y]);
+  }
+  n++;
+}
+
+// ---- 観察者側の表示（ここだけ小数） ----
+const R2=Math.SQRT2;
+function toCone(X,Y,off){ const s=Math.hypot(X,Y), psi=Math.atan2(Y,X), phi=psi*R2+off, h=s/R2; return [h*Math.cos(phi),h,h*Math.sin(phi)]; }
+const OFF=i=>i*2*Math.PI/7;   // 球ごとに出発の向きをずらして見せる（円錐は回しても同じ）
+const H=65;
+let VIEW={s:14*24/H,cx:480,cy:330,yc:H/2};
+function proj(x,y,z){
+  const s=VIEW.s; let X=x*s, Y=-(y-VIEW.yc)*s, Z=z*s;
+  const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rotX)-z1*Math.sin(rotX), z2=Y*Math.sin(rotX)+z1*Math.cos(rotX);
+  const f=900/(900+z2+300); return {x:VIEW.cx+x1*f, y:VIEW.cy+y2*f, z:z2};
+}
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  VIEW={s:14*24/H*1.15,cx:430,cy:400,yc:H/2};
+  ctx.strokeStyle=css('--cone'); ctx.lineWidth=1; ctx.globalAlpha=.5;
+  for(let i=0;i<24;i++){ const t=i/24*2*Math.PI, a=proj(H*Math.cos(t),H,H*Math.sin(t)), b=proj(0,0,0); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+  ctx.beginPath(); for(let i=0;i<=64;i++){const t=i/64*2*Math.PI,q=proj(H*Math.cos(t),H,H*Math.sin(t)); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke();
+  ctx.globalAlpha=1;
+  balls.forEach((b,i)=>{
+    const col=css(COLS[i]); ctx.strokeStyle=col; ctx.lineWidth=2.5; ctx.beginPath();
+    // 整数の一歩のあいだを細かく割って描く（観察者側の表示）
+    b.trail.forEach(([X,Y],k)=>{ if(!k){ const c=toCone(X,Y,OFF(i)), q=proj(c[0],c[1],c[2]); ctx.moveTo(q.x,q.y); return; }
+      const [PX,PY]=b.trail[k-1]; for(let j=1;j<=12;j++){ const t=j/12, c=toCone(PX+(X-PX)*t,PY+(Y-PY)*t,OFF(i)), q=proj(c[0],c[1],c[2]); ctx.lineTo(q.x,q.y); } }); ctx.stroke();
+    const c=toCone(b.X,b.Y,OFF(i)), q=proj(c[0],c[1],c[2]); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(q.x,q.y,7,0,7); ctx.fill();
+  });
+  const v=proj(0,0,0); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(v.x,v.y,5,0,7); ctx.fill();
+  ctx.font='600 22px '+css('--f-body'); ctx.fillText('頂点', v.x+12, v.y+24);
+  // 切り開いた面（右上の枠）：直線のまま
+  const bx=660,by=16,bw=284,bh=200, k=bw/200;
+  ctx.fillStyle=css('--panel'); ctx.fillRect(bx,by,bw,bh); ctx.strokeStyle=css('--line'); ctx.lineWidth=2; ctx.strokeRect(bx,by,bw,bh);
+  const cx=bx+bw/2, cy=by+bh*0.62;
+  balls.forEach((b,i)=>{ ctx.strokeStyle=css(COLS[i]); ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(cx+X0*k, cy-b.trail[0][1]*k); ctx.lineTo(cx+b.X*k, cy-b.Y*k); ctx.stroke();
+    ctx.fillStyle=css(COLS[i]); ctx.beginPath(); ctx.arc(cx+b.X*k, cy-b.Y*k, 4,0,7); ctx.fill(); });
+  ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(cx,cy,4,0,7); ctx.fill();
+  ctx.fillStyle=css('--muted'); ctx.font='18px '+css('--f-body'); ctx.fillText('切り開いた面（直線のまま）',bx+8,by+22); ctx.fillText('頂点',cx+6,cy+20);
+  // 読み
+  document.getElementById('r-n').textContent=n+' / '+NSTEP;
+  document.getElementById('r-a').textContent=balls.filter(b=>b.r2===0).length+' / '+balls.length;
+  const mins=balls.map(b=>b.min).filter(m=>m!==null);
+  document.getElementById('r-m').textContent=mins.length?Math.min(...mins):'—';
+  document.getElementById('tb').innerHTML=balls.map((b,i)=>`<tr><td style="color:${css(COLS[i])}">●</td><td>${b.L}</td><td>${b.r2}</td><td>${b.min===null?'—':b.min}</td></tr>`).join('');
+}
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; const per=900/ +document.getElementById('speed').value;
+    if(acc>=per){ acc=0; if(n<NSTEP) step(); else if(++hold>8) reset(); draw(); } }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{playing=false; document.getElementById('play').textContent='再生'; if(n<NSTEP) step(); draw();};
+document.getElementById('again').onclick=()=>{reset(); draw();};
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; rotX+=(e.clientY-ly)*.01; lx=e.clientX; ly=e.clientY; draw(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+reset(); draw(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図3-1　回り続けるか、離れていくか ── 放物線が境目</title>
+<meta name="claude:search" content="中心のまわりを回る道を、整数で書いた円・楕円・放物線・双曲線の上を一歩ずつ歩くオートマトンで描き分ける動く図。近点での速さで形が決まり、離心率 a/12 が 12 未満なら道は閉じて回り続け、12 以上なら離れていく。境目は a = 12 の放物線ちょうど一つ。どの道も中心と近点を通る線について鏡対称。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:160px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.25rem}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図3-1　回り続けるか、離れていくか ── 放物線が境目</h1>
+    <div class="sub">144(x² + y²) = (8(12 + a) − a·x)² の上を一歩ずつ歩く（離心率 e = a/12、a = 0〜24）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="step">一歩</button>
+      <label>a <input id="ain" type="range" min="0" max="24" value="0"></label>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="6"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">離心率 e = a / 12</div><div class="v" id="r-e">0 / 12</div></div>
+      <div class="cell"><div class="k">形（a² − 144 の符号）</div><div class="shape" id="r-s">円</div></div>
+      <div class="cell"><div class="k">近点での速さ²（円の何倍か）</div><div class="v" id="r-v">12 / 12</div></div>
+      <div class="cell"><div class="k">道</div><div class="shape" id="r-c">—</div></div>
+      <div class="cell"><div class="k">鏡の手前 / 向こうの歩数</div><div class="v" id="r-m">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>中心（黒い点）のまわりを回る道を、整数で書いた円錐曲線の上を一歩ずつ歩くオートマトンで描く。近点は (8, 0) に固定し、近点でどれだけ速く横へ動かすかを a で変える。道の式は次のとおりで、どの格子点が道にいちばん近いかを整数の比較だけで選んで進む。</p>
+    <div class="eq">F(x, y) = 144(x² + y²) − (8(12 + a) − a·x)²　　F = 0 が道、前へ進む向きの 8 近傍から |F| のいちばん小さい点へ一歩</div>
+    <p>形を決めるのは a² − 144 の符号だけ。a = 0 で円、1〜11 で楕円、12 で放物線、13 以上で双曲線になる。a = 0〜11 の 12 本は、歩き始めた近点 (8, 0) にちょうど戻って閉じ、回り続ける。a = 12〜24 の 13 本は戻らずに離れていく。回り続けるか離れていくかの境目は、a = 12 の放物線ちょうど一つで、その両隣は a² − 144 = −23 と +25。</p>
+    <p>どの道も、中心と近点を通る線（点線）を鏡にした鏡対称になる。近点から反時計回りに歩いた道を鏡に写すと、時計回りに歩いた道と一歩残らず一致する（a = 0〜24 の 25 本すべて）。球は鏡の向こうから近づき、近点で向きを変え、同じ歩数で鏡のこちらへ離れていく。</p>
+    <p>（知識として持っていること：中心の引く力が距離の二乗に反比例するとき、近点での速さ² は円の速さ² の (1 + e) 倍になる。ここでは (12 + a)/12 倍。放物線の a = 12 でちょうど 2 倍で、これが脱出速度にあたる。）</p>
+    <p class="note">図の操作：既定で a = 0〜24 を順に替えながら歩かせる。スライダーで a を選ぶと、その道を歩く。道の選び方・閉じたかどうか・鏡対称の確かめは整数の足し算と比較だけで出している（二乗は奇数を順に足して作る）。画面に置くための換算だけが小数（観察者側の表示）。歩みの一歩は格子の一目で、時間の刻みではない。時間を面積で数える話は第4章。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算 ----
+const Q=8, XMIN=-400, XMAX=40, YMAX=200;
+const SQ=[0]; for(let n=1;n<6000;n++) SQ.push(SQ[n-1]+n+n-1);
+const sq=v=>SQ[v<0?-v:v];
+function mul(k,v){ let s=0; for(let i=0;i<k;i++) s+=v; return s; }
+const U=(a,x)=>mul(12+a,Q)-mul(a,x);
+const F=(a,x,y)=>mul(144,sq(x)+sq(y))-sq(U(a,x));
+function grad(a,x,y){ const u=U(a,x), au=mul(a,u); return [mul(288,x)+au+au, mul(288,y)]; }
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(a,sgn){
+  let x=Q,y=0; const path=[[x,y]];
+  for(let it=0;it<4000;it++){
+    const [gx,gy]=grad(a,x,y), tx=-sgn*gy, ty=sgn*gx; let best=null;
+    for(const [dx,dy] of N8){
+      if(dx*tx+dy*ty<=0) continue;
+      const nx=x+dx, ny=y+dy; if(U(a,nx)<0) continue;
+      const f=F(a,nx,ny), s=f<0?-f:f, key=[s,-dx,dy<0?-dy:dy];
+      if(!best || key[0]<best[0][0] || (key[0]===best[0][0] && (key[1]<best[0][1] || (key[1]===best[0][1] && key[2]<best[0][2])))) best=[key,nx,ny];
+    }
+    if(!best) return [path,'止まった'];
+    x=best[1]; y=best[2]; path.push([x,y]);
+    if(x===Q&&y===0) return [path,'閉じた'];
+    if(x<XMIN||x>XMAX||y<-YMAX||y>YMAX) return [path,'出ていった'];
+  }
+  return [path,'打ち切り'];
+}
+const ORB={};
+for(let a=0;a<=24;a++){
+  const [p,st]=walk(a,1), [m]=walk(a,-1);
+  const mirror=p.length===m.length && p.every(([x,y],i)=>m[i][0]===x&&m[i][1]===-y);
+  // 球の道：閉じた道は近点から一周、開いた道は鏡の向こうの遠くから近点を通ってこちらへ
+  const route = st==='閉じた' ? p : m.slice().reverse().concat(p.slice(1));
+  ORB[a]={p,m,st,mirror,route,half:p.length-1};
+}
+const SHOW=[0,4,8,11,12,13,18];
+let a=0, k=0, playing=true, acc=0, hold=0;
+// ---- 観察者側の表示 ----
+const X0=-200, X1=40, Y1=90, S=960/(X1-X0);
+const px=x=>(x-X0)*S, py=y=>360-y*S;
+function colOf(b){ return b<12?css('--ell'):(b===12?css('--par'):css('--hyp')); }
+function shape(b){ const d=b*b-144; return d<0?(b===0?'円':'楕円'):(d===0?'放物線':'双曲線'); }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle=css('--cone'); ctx.setLineDash([6,6]); ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(0,py(0)); ctx.lineTo(cv.width,py(0)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle=css('--muted'); ctx.font='18px '+css('--f-body'); ctx.fillText('鏡（中心と近点を通る線）',12,py(0)-10);
+  for(const b of SHOW){ const o=ORB[b]; ctx.strokeStyle=colOf(b); ctx.globalAlpha=.25; ctx.lineWidth=1.5;
+    [o.p,o.m].forEach(P=>{ ctx.beginPath(); P.forEach(([x,y],i)=>i?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y))); ctx.stroke(); }); }
+  ctx.globalAlpha=1;
+  const o=ORB[a], col=colOf(a), R=o.route;
+  ctx.strokeStyle=col; ctx.lineWidth=3; ctx.beginPath();
+  for(let i=0;i<=k&&i<R.length;i++){ const [x,y]=R[i]; i?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y)); } ctx.stroke();
+  const [bx,by]=R[Math.min(k,R.length-1)]; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(px(bx),py(by),8,0,7); ctx.fill();
+  ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(px(0),py(0),6,0,7); ctx.fill();
+  ctx.font='600 20px '+css('--f-body'); ctx.fillText('中心',px(0)-50,py(0)+28);
+  ctx.strokeStyle=css('--ink'); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(px(Q),py(0),5,0,7); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font='18px '+css('--f-body'); ctx.fillText('近点 (8, 0)',px(Q)+8,py(0)+24);
+  // 読み
+  document.getElementById('r-e').textContent=`${a} / 12`;
+  const rs=document.getElementById('r-s'); rs.textContent=shape(a)+'（'+(a*a-144>0?'+':a*a-144<0?'−':'')+Math.abs(a*a-144)+'）'; rs.style.color=col;
+  document.getElementById('r-v').textContent=`${12+a} / 12`;
+  const rc=document.getElementById('r-c'); rc.textContent=o.st==='閉じた'?'閉じて回り続ける':'離れていく'; rc.style.color=col;
+  document.getElementById('r-m').textContent=`${o.half} / ${o.half}`+(o.mirror?'（一致）':'（不一致）');
+  document.getElementById('ain').value=a;
+}
+function advance(){
+  const R=ORB[a].route;
+  if(k<R.length-1){ k=Math.min(R.length-1,k+3); return; }
+  if(++hold>14){ hold=0; k=0; a=(a+1)%25; }
+}
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; const per=240/ +document.getElementById('speed').value; if(acc>=per){acc=0; advance(); draw();} }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{playing=false; document.getElementById('play').textContent='再生'; advance(); draw();};
+document.getElementById('ain').oninput=e=>{a=+e.target.value; k=0; hold=0; draw();};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+draw(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
