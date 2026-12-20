@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図5-1　同じ刻みで回る 7 本の道 ── 周期の 2 乗と大きさの 3 乗</title>
+<meta name="claude:search" content="同じ中心（焦点）のまわりの 7 本の整数の円・楕円を、同じ時計の刻みで同時に回す動く図。一刻みで掃く面積を切る面の深さで決めると、一周の刻み数の 2 乗が長半径の 3 乗にそろう。ケプラーの第3法則を整数の比較だけで描く。刻みの決め方を深さ・一定・長半径に切り替える対照つき。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:160px;accent-color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:.85rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}
+th{color:var(--muted);font-weight:500}
+td.bar{text-align:left;width:34%}
+td.bar span{display:inline-block;height:10px;background:var(--ell);border-radius:2px;vertical-align:middle}
+td.bar span.out{background:var(--hyp)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図5-1　同じ刻みで回る 7 本の道 ── 周期の 2 乗と大きさの 3 乗</h1>
+    <div class="sub">一周の刻み数 n ＝ n² × 12ℓ ≥ 12 × S² となる最小の整数（S は一周の面積の 2 倍、ℓ は焦点の真上の切る面の高さ）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+      <button id="zoom">近くを拡大</button>
+      <span style="font-size:.85rem;color:var(--muted)">一刻みの面積の決め方：</span>
+      <button id="r0" class="on">深さ ℓ</button>
+      <button id="r1">どれも同じ</button>
+      <button id="r2">長半径 A</button>
+    </div>
+    <table>
+      <thead><tr><th>a</th><th>長半径 A</th><th>一周の刻み数 n</th><th>回った周</th><th>n² / A³（円を 1）</th><td class="bar"></td></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <div style="font-size:.85rem" id="tick">刻み 0</div>
+  </div>
+
+  <section class="desc">
+    <p>同じ焦点（黒い点）のまわりに、近点 (8, 0) を共有する 7 本の道を置く。どれも第3章と同じ、整数で書いた円錐曲線の上を歩くオートマトンの道で、a = 0（円）、4、6、8、9、10、11（楕円）。遠点は 8、16、24、40、56、88、184 で、長半径 A は 8 から 96 まで。</p>
+    <p>どの道も同じ時計で刻む。一刻みで掃く面積の 2 倍を h とし、h² が切る面の高さ ℓ に比例すると置く（12ℓ = 8(12 + a)）。一周の面積 S を掃き終えるまでの刻み数 n は、割り算も根号も使わず、次の比較で決まる。</p>
+    <div class="eq">n² × 12ℓ ≥ 12 × S²　を満たす最小の n</div>
+    <p>小さい円は 141 刻みで一周し、いちばん大きい楕円は 5,900 刻みかかる。長半径は 12 倍、刻み数は約 42 倍に開くが、n² / A³ は 7 本とも 1.0〜1.023 にそろう。周期の 2 乗が道の大きさの 3 乗で決まり、離心率にはよらない。</p>
+    <p>ボタンで一刻みの面積の決め方を替えられる。どの道も同じ面積にすると n² / A³ は 1.97 まで開き、長半径で決めると 0.16 まで下がる（赤い棒は ±5% の外）。周期がそろうのは、深さ ℓ で決めたときだけである。</p>
+    <p class="note">図の操作：既定で刻みを進め、7 本の点を同時に動かす。「近くを拡大」で小さい道を見る。刻み数・位置・n² / A³ の判定（±5%）は整数の加算・乗算・比較だけで出している。表の n² / A³ の小数と、画面に置く換算だけが観察者側の表示。歩いた道の上の位置は、近点からの面積の累計で読み、累計が戻る一歩では針を戻さない（第4章）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算 ----
+const SQ=[0]; for(let n=1;n<6000;n++) SQ.push(SQ[n-1]+n+n-1);
+const sq=v=>SQ[v<0?-v:v];
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(a,Q){
+  const U=x=>Q*(12+a)-a*x, F=(x,y)=>144*(sq(x)+sq(y))-sq(U(x));
+  let x=Q,y=0; const p=[[x,y]];
+  for(let it=0;it<20000;it++){
+    const u=U(x), gx=288*x+2*a*u, gy=288*y, tx=-gy, ty=gx; let best=null;
+    for(const [dx,dy] of N8){
+      if(dx*tx+dy*ty<=0) continue;
+      const nx=x+dx, ny=y+dy; if(U(nx)<0) continue;
+      const f=F(nx,ny), s=f<0?-f:f, key=[s,-dx,dy<0?-dy:dy];
+      if(!best || key[0]<best[0][0] || (key[0]===best[0][0] && (key[1]<best[0][1] || (key[1]===best[0][1] && key[2]<best[0][2])))) best=[key,nx,ny];
+    }
+    x=best[1]; y=best[2]; p.push([x,y]); if(x===Q&&y===0) break;
+  }
+  return p;
+}
+function ticks(S,D){ const T=S*S*12; let n=0,n2=0; while(n2*D<T){ n++; n2+=n+n-1; } return n; }
+const SET=[[0,8],[4,16],[6,24],[8,40],[9,56],[10,88],[11,184]];
+const ORB=SET.map(([a,r])=>{
+  const p=walk(a,8); const C=[0]; let c=0, mx=0;
+  for(let i=0;i<p.length-1;i++){ c+=p[i][0]*p[i+1][1]-p[i+1][0]*p[i][1]; if(c>mx) mx=c; C.push(mx); }   // 針は戻さない
+  return {a,r,p,C,S:c,A2:8+r,l12:8*(12+a)};
+});
+const RULES=[o=>o.l12, ()=>96, o=>6*o.A2];            // 12ℓ ／ どれも同じ（円の 12ℓ）／ 12A
+let rule=0;
+function setup(){
+  for(const o of ORB){
+    o.D=RULES[rule](o); o.n=ticks(o.S,o.D);
+    // 各歩に着く最小の刻み：t² × D ≥ 12 × C²
+    o.T=o.C.map(C=>{ let t=0,t2=0; const need=12*C*C; while(t2*o.D<need){ t++; t2+=t+t-1; } return t; });
+  }
+  const b=ORB[0];
+  for(const o of ORB){
+    const L=100*o.n*o.n*b.A2**3, R=b.n*b.n*o.A2**3;
+    o.ok = 95*R<=L && L<=105*R;
+    o.ratio = (o.n*o.n*b.A2**3)/(b.n*b.n*o.A2**3);   // 表示用
+  }
+}
+// ---- 観察者側の表示 ----
+let tick=0, playing=true, zoom=false, acc=0;
+function pos(o,t){ const tt=t%o.n; let lo=0,hi=o.T.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(o.T[m]<=tt) lo=m; else hi=m-1; } return o.p[lo]; }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const S=zoom?22:4.6, X0=zoom?700:860, Y0=360;
+  const px=x=>X0+x*S, py=y=>Y0-y*S;
+  ORB.forEach((o,k)=>{
+    const al=.25+.75*(k/6);
+    ctx.strokeStyle=css('--ell'); ctx.globalAlpha=.35+.4*(k/6); ctx.lineWidth=1.5;
+    ctx.beginPath(); o.p.forEach(([x,y],i)=>i?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y))); ctx.stroke();
+    ctx.globalAlpha=1;
+    const [bx,by]=pos(o,tick); ctx.fillStyle=o.ok?css('--ell'):css('--hyp');
+    ctx.beginPath(); ctx.arc(px(bx),py(by),7,0,7); ctx.fill();
+  });
+  ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(px(0),py(0),6,0,7); ctx.fill();
+  ctx.font='600 18px '+css('--f-body'); ctx.fillText('焦点',px(0)+8,py(0)+24);
+  const tb=document.getElementById('tb');
+  tb.innerHTML=ORB.map(o=>{ const w=Math.min(100,o.ratio*50); return `<tr><td>${o.a}</td><td>${o.A2/2}</td><td>${o.n}</td><td>${Math.floor(tick/o.n)}</td><td>${o.ratio.toFixed(3)}</td><td class="bar"><span class="${o.ok?'':'out'}" style="width:${w}%"></span></td></tr>`; }).join('');
+  document.getElementById('tick').textContent=`刻み ${tick}`;
+}
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; if(acc>=40){ acc=0; tick+= +document.getElementById('speed').value*(zoom?1:4); draw(); } }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('zoom').onclick=e=>{zoom=!zoom; e.target.classList.toggle('on',zoom); draw();};
+['r0','r1','r2'].forEach((id,k)=>document.getElementById(id).onclick=()=>{ rule=k; ['r0','r1','r2'].forEach((j,m)=>document.getElementById(j).classList.toggle('on',m===k)); setup(); tick=0; draw(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+setup(); draw(); requestAnimationFrame(loop);
+window.__n=()=>{ const r=[]; for(let k=0;k<3;k++){ rule=k; setup(); r.push(ORB.map(o=>[o.n,o.ok])); } rule=0; setup(); return r; };
+</script>
+</body>
+</html>

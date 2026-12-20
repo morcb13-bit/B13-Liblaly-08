@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図3-2　光円錐の切り口を正面から見ると軌道になる</title>
+<meta name="claude:search" content="光円錐 x²+z²=y² を傾けた平面で切り、その切り口を横から見た姿から、円錐の軸に沿って正面から見た姿へ視点を回す動く図。正面から見ると切り口は中心（頂点）のまわりを回る円・楕円・放物線・双曲線の軌道になり、重力を前提にしなくても軌道が光円錐だけで描ける。見えない奥行き y が中心からの距離になる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:160px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.25rem}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図3-2　光円錐の切り口を正面から見ると軌道になる</h1>
+    <div class="sub">x² + z² = y² を 12·y = 8(12 + a) − a·x で切る ── 横から見て、軸に沿って正面から見る</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="side">横から</button>
+      <button id="front">正面から</button>
+      <label>a <input id="ain" type="range" min="0" max="24" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">切る面の傾き a / 12（母線は 12 / 12）</div><div class="v" id="r-t">4 / 12</div></div>
+      <div class="cell"><div class="k">切り口</div><div class="shape" id="r-s">楕円</div></div>
+      <div class="cell"><div class="k">見ている向き</div><div class="shape" id="r-view">横から</div></div>
+      <div class="cell"><div class="k">円錐にちょうど乗る格子点（ピタゴラス数）</div><div class="v" id="r-p">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>図3-1 の道の式 144(x² + z²) = (8(12 + a) − a·x)² は、次の二つを並べたものと同じである。</p>
+    <div class="eq">光円錐　x² + z² = y²　　　切る面　12·y = 8(12 + a) − a·x</div>
+    <p>つまり図3-1 の道は、光円錐を傾けた平面で切った切り口を、円錐の軸（y の向き）に沿って正面から見た姿である。正面から見ると奥行き y は見えなくなり、そのかわり y は中心からの距離 r として現れる（円錐の上では y = r）。中心は、正面から見た頂点である。</p>
+    <p>面の傾き a/12 が母線の傾き 12/12 より緩ければ、切り口は閉じた楕円（a = 0 で円）、ちょうど同じなら放物線、急なら双曲線になる。回り続けるか離れていくかは、面が母線より緩いか急かだけで決まる。重力という言葉を一度も使わずに、軌道は光円錐だけで描ける。</p>
+    <p>図3-1 の歩いた点を (12x, 12z, 8(12 + a) − a·x) に持ち上げると、光円錐の式との差 K = (12x)² + (12z)² − (…)² は、歩くオートマトンが小さくしていた |F| そのものになる。K = 0 にちょうど乗る点はピタゴラス数で、たとえば放物線（a = 12）の (6, 8) は (72, 96, 120) = 24 × (3, 4, 5) に、(−10, 24) は (−120, 288, 312) = 24 × (−5, 12, 13) に持ち上がる。第1章で降ろした光円錐の上の整数の点が、そのまま軌道の上に並んでいる。</p>
+    <p class="note">図の操作：既定で a を 0〜24 と替えながら、視点を横から正面（円錐の軸に沿った向き）へ回して戻す。ボタンで視点を止める。ドラッグで回す。切る面の高さ (8(12 + a) − a·x)/12 と、ピタゴラス数の判定は整数で出している。視点の回転の換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算（図3-1 と同じ歩くオートマトン） ----
+const Q=8, XMIN=-400, XMAX=40, YMAX=200;
+const SQ=[0]; for(let n=1;n<6000;n++) SQ.push(SQ[n-1]+n+n-1);
+const sq=v=>SQ[v<0?-v:v];
+function mul(k,v){ let s=0; for(let i=0;i<k;i++) s+=v; return s; }
+const U=(a,x)=>mul(12+a,Q)-mul(a,x);
+const F=(a,x,y)=>mul(144,sq(x)+sq(y))-sq(U(a,x));
+function grad(a,x,y){ const u=U(a,x), au=mul(a,u); return [mul(288,x)+au+au, mul(288,y)]; }
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(a,sgn){
+  let x=Q,y=0; const path=[[x,y]];
+  for(let it=0;it<4000;it++){
+    const [gx,gy]=grad(a,x,y), tx=-sgn*gy, ty=sgn*gx; let best=null;
+    for(const [dx,dy] of N8){
+      if(dx*tx+dy*ty<=0) continue;
+      const nx=x+dx, ny=y+dy; if(U(a,nx)<0) continue;
+      const f=F(a,nx,ny), s=f<0?-f:f, key=[s,-dx,dy<0?-dy:dy];
+      if(!best || key[0]<best[0][0] || (key[0]===best[0][0] && (key[1]<best[0][1] || (key[1]===best[0][1] && key[2]<best[0][2])))) best=[key,nx,ny];
+    }
+    if(!best) break; x=best[1]; y=best[2]; path.push([x,y]);
+    if((x===Q&&y===0)||x<XMIN||x>XMAX||y<-YMAX||y>YMAX) break;
+  }
+  return path;
+}
+const ORB={}; for(let a=0;a<=24;a++){ const p=walk(a,1), m=walk(a,-1); ORB[a]=p.concat(m); }
+let a=4, playing=true, t0=performance.now(), view=0, lockView=null;
+let rotY=-0.55, drag=false, lx=0;
+// ---- 観察者側の表示 ----
+const H=48;
+function proj(x,y,z,rx){
+  const s=9; let X=x*s, Y=-(y-H*0.35)*s, Z=z*s;
+  const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rx)-z1*Math.sin(rx), z2=Y*Math.sin(rx)+z1*Math.cos(rx);
+  return {x:540+x1, y:360+y2};   // 平行に投げる（正面から見たとき形が歪まない）
+}
+function colOf(b){ return b<12?css('--ell'):(b===12?css('--par'):css('--hyp')); }
+function shape(b){ const d=b*b-144; return d<0?(b===0?'円':'楕円'):(d===0?'放物線':'双曲線'); }
+function draw(){
+  const rx=0.25+view*(Math.PI/2-0.25);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle=css('--cone'); ctx.lineWidth=1; ctx.globalAlpha=.45;
+  for(let i=0;i<24;i++){ const t=i/24*2*Math.PI, A=proj(H*Math.cos(t),H,H*Math.sin(t),rx), B=proj(0,0,0,rx); ctx.beginPath(); ctx.moveTo(A.x,A.y); ctx.lineTo(B.x,B.y); ctx.stroke(); }
+  ctx.beginPath(); for(let i=0;i<=64;i++){const t=i/64*2*Math.PI,q=proj(H*Math.cos(t),H,H*Math.sin(t),rx); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke();
+  ctx.globalAlpha=1;
+  // 切る面（枠だけ）：x ∈ [−48, 16]、z ∈ [−48, 48]
+  const col=colOf(a); ctx.strokeStyle=col; ctx.globalAlpha=.35; ctx.lineWidth=1;
+  for(let z=-48;z<=48;z+=12){ ctx.beginPath(); for(let x=-48;x<=16;x+=4){ const y=U(a,x)/12, q=proj(x,y,z,rx); x===-48?ctx.moveTo(q.x,q.y):ctx.lineTo(q.x,q.y);} ctx.stroke(); }
+  ctx.globalAlpha=1;
+  // 切り口：歩いた点を切る面の高さに持ち上げる（円錐の高さ H まで）
+  let pyth=[];
+  for(const [x,z] of ORB[a]){ const u=U(a,x); if(u>mul(12,H)) continue; const q=proj(x,u/12,z,rx);
+    const on=F(a,x,z)===0; if(on) pyth.push(`(${mul(12,x)}, ${mul(12,z)}, ${u})`);
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(q.x,q.y,on?6:3,0,7); ctx.fill(); }
+  const v=proj(0,0,0,rx); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(v.x,v.y,6,0,7); ctx.fill();
+  ctx.font='600 22px '+css('--f-body'); ctx.fillText(view>0.95?'中心（頂点を正面から見たもの）':'頂点', v.x+12, v.y+26);
+  document.getElementById('r-t').textContent=`${a} / 12`;
+  const rs=document.getElementById('r-s'); rs.textContent=shape(a); rs.style.color=col;
+  document.getElementById('r-view').textContent=view<0.05?'横から':(view>0.95?'正面から（軸に沿って）':'回している');
+  document.getElementById('r-p').textContent=[...new Set(pyth)].slice(0,3).join(' ')||'—';
+  document.getElementById('ain').value=a;
+}
+function loop(t){
+  if(playing && lockView===null){
+    const T=Math.max(0,(t-t0)/1000), ph=(T%8)/8;                  // 8 秒で 横 → 正面 → 横
+    view=ph<0.4?ph/0.4:(ph<0.6?1:(1-(ph-0.6)/0.4));
+    const n=Math.floor(T/8); a=[0,4,8,11,12,13,18][n%7];
+  } else if(lockView!==null){ view+=(lockView-view)*0.08; }
+  draw(); requestAnimationFrame(loop);
+}
+document.getElementById('play').onclick=e=>{playing=!playing; lockView=null; e.target.textContent=playing?'止める':'再生'; t0=performance.now();};
+document.getElementById('side').onclick=()=>{playing=false; lockView=0; document.getElementById('play').textContent='再生';};
+document.getElementById('front').onclick=()=>{playing=false; lockView=1; document.getElementById('play').textContent='再生';};
+document.getElementById('ain').oninput=e=>{a=+e.target.value; playing=false; if(lockView===null) lockView=view; document.getElementById('play').textContent='再生';};
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; lx=e.clientX; });
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

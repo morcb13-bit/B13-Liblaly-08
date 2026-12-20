@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図4-1　同じ面積を掃くあいだに進む道 ── 面積の時計</title>
+<meta name="claude:search" content="整数で書いた円・楕円の上を一歩ずつ歩くオートマトンで、中心（焦点）と結ぶ線が掃く面積を足していき、その累計を時計として読む動く図。一周の面積を 12 等分した扇を塗り分け、近点のそばの扇ほど多くの歩数が入ることを示す。ケプラーの第2法則（面積速度一定）を整数だけで描く。基準点を楕円の真ん中に移す対照つき。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:160px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:90px}
+.bars div{background:var(--ell);opacity:.6;border-radius:2px 2px 0 0;position:relative}
+.bars div span{position:absolute;top:-1.4em;left:0;right:0;text-align:center;font-family:var(--f-mono);font-size:.75rem;color:var(--ink);opacity:1}
+.bars div.cur{opacity:1}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図4-1　同じ面積を掃くあいだに進む道 ── 面積の時計</h1>
+    <div class="sub">一歩 (x, y) → (x′, y′) で掃く面積の 2 倍 = x·y′ − x′·y 　を足して時計にする（a = 0〜11）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <label>a <input id="ain" type="range" min="0" max="11" value="8"></label>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="6"></label>
+      <button id="ref">基準点：焦点</button>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">離心率 e = a / 12</div><div class="v" id="r-e">8 / 12</div></div>
+      <div class="cell"><div class="k">一周の面積の 2 倍 S</div><div class="v" id="r-S">—</div></div>
+      <div class="cell"><div class="k">時計の針（12 区切りのいくつ目）</div><div class="v" id="r-k">—</div></div>
+      <div class="cell"><div class="k">いまの一歩の面積の 2 倍</div><div class="v" id="r-c">—</div></div>
+    </div>
+    <div class="k" style="font-size:.75rem;color:var(--muted)">区切りごとの歩数（同じ面積＝同じ時間に何歩進むか）</div>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <section class="desc">
+    <p>図3-1 と同じ道を歩かせ、中心と結ぶ線が一歩ごとに掃く面積を足していく。一歩の面積の 2 倍は x·y′ − x′·y で、整数の掛け算と引き算だけで出る。この累計を時計として読む。</p>
+    <div class="eq">累計 × 12 が k × S を越えたら、針を k から k + 1 へ進める（S は一周の面積の 2 倍）</div>
+    <p>一周の面積を 12 等分した扇を交互に塗る。どの扇も面積は同じなので、時計の上では同じ長さの時間になる。焦点から数えると、近点のそばの扇は細長く、多くの歩数が入る。遠点のそばの扇は太く短く、歩数が少ない。同じ時間に、近くでは長く、遠くでは短く進む。</p>
+    <p>近点と遠点では一歩が半径と直角になり、一歩の面積の 2 倍がちょうどその距離になる。近点では 8、遠点では a = 4 で 16、a = 8 で 40、a = 11 で 184。遠点では同じ一歩に r / 8 倍の時間がかかる。</p>
+    <p>格子の斜めの一歩では、道が外へ向かうところで角度が少し戻り、一歩の面積が負になることがある（a = 10・11）。累計は戻っても、針は区切りの境目を越えたときにしか進まないので、時計は逆に回らない。</p>
+    <p>「基準点」のボタンで、面積を数える点を焦点から楕円の真ん中へ移せる。真ん中から数えると、長軸の両端の扇の歩数は同じになり、近点と遠点の差は消える。同じ面積で同じ時間、という読みが成り立つのは焦点から数えたときである。</p>
+    <p class="note">図の操作：既定で a を 0〜11 と替えながら一周ずつ歩かせる。スライダーで a を選ぶ。面積・区切り・歩数はすべて整数の加算・乗算・比較で出している（二乗は奇数を順に足して作る）。画面に置く換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算（図3-1 と同じ歩くオートマトン） ----
+const Q=8, XMIN=-400, XMAX=40, YMAX=200;
+const SQ=[0]; for(let n=1;n<6000;n++) SQ.push(SQ[n-1]+n+n-1);
+const sq=v=>SQ[v<0?-v:v];
+function mul(k,v){ let s=0; for(let i=0;i<k;i++) s+=v; return s; }
+const U=(a,x)=>mul(12+a,Q)-mul(a,x);
+const F=(a,x,y)=>mul(144,sq(x)+sq(y))-sq(U(a,x));
+function grad(a,x,y){ const u=U(a,x), au=mul(a,u); return [mul(288,x)+au+au, mul(288,y)]; }
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(a){
+  let x=Q,y=0; const path=[[x,y]];
+  for(let it=0;it<4000;it++){
+    const [gx,gy]=grad(a,x,y), tx=-gy, ty=gx; let best=null;
+    for(const [dx,dy] of N8){
+      if(dx*tx+dy*ty<=0) continue;
+      const nx=x+dx, ny=y+dy; if(U(a,nx)<0) continue;
+      const f=F(a,nx,ny), s=f<0?-f:f, key=[s,-dx,dy<0?-dy:dy];
+      if(!best || key[0]<best[0][0] || (key[0]===best[0][0] && (key[1]<best[0][1] || (key[1]===best[0][1] && key[2]<best[0][2])))) best=[key,nx,ny];
+    }
+    if(!best) break; x=best[1]; y=best[2]; path.push([x,y]);
+    if(x===Q&&y===0) break;
+  }
+  return path;
+}
+const cross=(p,q,c)=>(p[0]-c[0])*(q[1]-c[1])-(q[0]-c[0])*(p[1]-c[1]);
+const APH={0:-8,1:null,2:null,3:null,4:-16,5:null,6:-24,7:null,8:-40,9:-56,10:-88,11:-184};
+function build(a,useMid){
+  const p=walk(a), m=p.length-1;
+  let xmin=0; for(const [x] of p) if(x<xmin) xmin=x;
+  const c=useMid?[(Q+xmin)>>1,0]:[0,0];          // 真ん中 = 近点と遠点の中点（a=0,4,6,8,9,10,11 で整数）
+  const cs0=[]; for(let i=0;i<m;i++) cs0.push(cross(p[i],p[i+1],c));
+  let S=0; for(const v of cs0) S+=v;
+  // 近点が区切り 0 の真ん中に来るよう、後ろから面積を足して S/24 を越えた点から始める
+  let acc=0, s0=0; for(let j=m-1;j>=0;j--){ acc+=cs0[j]; if(acc*24>=S){ s0=j; break; } }
+  const q=p.slice(s0,m).concat(p.slice(0,s0)); q.push(q[0]);
+  const cs=[], ks=[], cnt=Array(12).fill(0); acc=0; let k=0;
+  for(let i=0;i<m;i++){ const v=cross(q[i],q[i+1],c); acc+=v; while(k<11 && acc*12>(k+1)*S) k++; cnt[k]++; cs.push(v); ks.push(k); }
+  return {p:q,c,S,cs,ks,cnt,m};
+}
+let a=8, useMid=false, D=build(a,useMid), i=0, playing=true, acc=0, hold=0;
+// ---- 観察者側の表示 ----
+let X0,X1,Y0,Y1,S;
+function frame(){ let xmin=0,ymax=0; for(const [x,y] of D.p){ if(x<xmin) xmin=x; if(Math.abs(y)>ymax) ymax=Math.abs(y);}
+  const w=Q-xmin, h=2*ymax; S=Math.min(880/w, 640/h); X0=(960-w*S)/2 - xmin*S; Y0=360; }
+const px=x=>X0+x*S, py=y=>Y0-y*S;
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const col=css('--ell'), P=D.p, c=D.c;
+  // 区切りの扇（歩いたところまで）
+  for(let j=0;j<i&&j<D.m;j++){
+    ctx.fillStyle=col; ctx.globalAlpha=D.ks[j]%2?.12:.32;
+    ctx.beginPath(); ctx.moveTo(px(c[0]),py(c[1])); ctx.lineTo(px(P[j][0]),py(P[j][1])); ctx.lineTo(px(P[j+1][0]),py(P[j+1][1])); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // 道
+  ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); P.forEach(([x,y],j)=>j?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y))); ctx.stroke();
+  // 区切りの境目の線
+  ctx.strokeStyle=css('--muted'); ctx.lineWidth=1; ctx.globalAlpha=.6;
+  for(let j=1;j<D.m&&j<=i;j++) if(D.ks[j]!==D.ks[j-1]){ ctx.beginPath(); ctx.moveTo(px(c[0]),py(c[1])); ctx.lineTo(px(P[j][0]),py(P[j][1])); ctx.stroke(); }
+  ctx.globalAlpha=1;
+  // 球
+  const [bx,by]=P[Math.min(i,D.m)]; ctx.fillStyle=col; ctx.beginPath(); ctx.arc(px(bx),py(by),8,0,7); ctx.fill();
+  // 焦点・真ん中
+  ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(px(0),py(0),6,0,7); ctx.fill();
+  ctx.font='600 18px '+css('--f-body'); ctx.fillText('焦点（中心）',px(0)+10,py(0)+26);
+  if(useMid){ ctx.strokeStyle=css('--hyp'); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(px(c[0]),py(0),7,0,7); ctx.stroke();
+    ctx.fillStyle=css('--hyp'); ctx.fillText('基準点（楕円の真ん中）',px(c[0])-90,py(0)-16); }
+  // 時計
+  const k=i<D.m?D.ks[Math.min(i,D.m-1)]:11, R=58, cx=880, cy=86;
+  ctx.strokeStyle=css('--ink'); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke();
+  for(let t=0;t<12;t++){ const th=t/12*2*Math.PI-Math.PI/2; ctx.beginPath(); ctx.moveTo(cx+Math.cos(th)*R*.82,cy+Math.sin(th)*R*.82); ctx.lineTo(cx+Math.cos(th)*R,cy+Math.sin(th)*R); ctx.stroke(); }
+  const th=(k+0.5)/12*2*Math.PI-Math.PI/2; ctx.strokeStyle=col; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+Math.cos(th)*R*.75,cy+Math.sin(th)*R*.75); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font='16px '+css('--f-body'); ctx.fillText('面積の時計',cx-40,cy+R+22);
+  // 読み
+  document.getElementById('r-e').textContent=`${a} / 12`;
+  document.getElementById('r-S').textContent=D.S;
+  document.getElementById('r-k').textContent=`${k+1} / 12`;
+  document.getElementById('r-c').textContent=i<D.m?D.cs[i]:'—';
+  const bars=document.getElementById('bars'), mx=Math.max(...D.cnt);
+  bars.innerHTML=D.cnt.map((n,j)=>`<div class="${j===k?'cur':''}" style="height:${Math.max(4,n/mx*80)}px"><span>${n}</span></div>`).join('');
+  document.getElementById('ain').value=a;
+}
+function reset(){ D=build(a,useMid); i=0; hold=0; frame(); draw(); }
+const midOK=b=>APH[b]!==null && b!==0;
+function advance(){ if(i<D.m){ i+=Math.max(1,(D.m/80)|0); if(i>D.m) i=D.m; return; } if(++hold>12){ a=(a+1)%12; if(useMid&&!midOK(a)) a=nextMid(a); reset(); } }
+function nextMid(b){ for(let t=0;t<12;t++){ if(midOK(b)) return b; b=(b+1)%12; } return 4; }
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; const per=360/ +document.getElementById('speed').value; if(acc>=per){acc=0; advance(); draw();} }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('ain').oninput=e=>{a=+e.target.value; if(useMid&&!midOK(a)) a=nextMid(a); reset();};
+document.getElementById('ref').onclick=e=>{useMid=!useMid; e.target.textContent=useMid?'基準点：楕円の真ん中':'基準点：焦点'; e.target.classList.toggle('on',useMid); if(useMid&&!midOK(a)) a=nextMid(a); reset();};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+reset(); requestAnimationFrame(loop);
+// 検算用：区切りの歩数を外から読めるようにする
+window.__slices=(b,mid)=>build(b,mid).cnt;
+</script>
+</body>
+</html>

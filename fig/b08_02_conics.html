@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図2-1　光円錐を切る面 ── 放物線は境界</title>
+<meta name="claude:search" content="光円錐 x²+z²=y² を平面 12y = p·x + 96（p = 0〜24）で切る動く図。格子点ごとに差 (p·x+96)² − 144(x²+z²) を整数で計算し、x² の係数 p² − 144 の符号で円・楕円・放物線・双曲線を描き分ける。境目は p = 12 の放物線一枚。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.1rem;font-variant-numeric:tabular-nums}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.3rem}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図2-1　光円錐を切る面 ── 放物線は境界</h1>
+    <div class="sub">12·y = p·x + 96 　の面で x² + z² = y² を切る（p = 0〜24 の整数）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="step">一歩</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="4"></label>
+      <label>p <input id="pin" type="range" min="0" max="24" value="0"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">切る面の傾き</div><div class="v" id="r-p">p = 0 / 12</div></div>
+      <div class="cell"><div class="k">x² の係数 p² − 12²</div><div class="v" id="r-d">−144</div></div>
+      <div class="cell"><div class="k">切り口</div><div class="shape" id="r-s">円</div></div>
+      <div class="cell"><div class="k">円錐の内側の格子点 / 縁の格子点</div><div class="v" id="r-n">0 / 0</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>光円錐 x² + z² = y² を、傾きを変えながら平面で切る。平面の上の整数の格子点 (x, z)（−24〜24）ごとに、次の差を整数のまま計算する。</p>
+    <div class="eq">差 = (p·x + 96)² − 144·(x² + z²)</div>
+    <p>差が正なら、その点は円錐の内側（色の付いた点）、負なら外側（薄い点）。隣どうしで符号が入れ替わる格子点を縁として太く描く。切り口の曲線は、この縁の並びとして現れる。</p>
+    <p>形を決めるのは x² の係数 p² − 144 の符号だけ。負なら楕円（p = 0 で円）、0 なら放物線、正なら双曲線。比較は整数どうしで済み、割り算も根号も使わない。</p>
+    <p>p = 11 では係数が −23、p = 13 では +25。そのあいだの p = 12 だけが 0 になり、切る面が円錐の母線と平行になる。放物線は楕円と双曲線のどちらにも属さない一枚の境目になる。p が 0〜8 のあいだは楕円の縁が描いた円錐の中に収まり、9 からは円錐の縁（|y| = 24）の外へはみ出す。双曲線の側では面が下の円錐にも届き、この格子の範囲では p = 17 から下の円錐にも縁が現れる。</p>
+    <p class="note">図の操作：既定で p が 0→24→0 と往復する。ドラッグで立体を回す。差・係数・分類・点の数はすべて整数の加算と乗算で出している。画面に置くための透視の換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const Q=12, C=8, N=24, H=24;      // 面: Q·y = p·x + Q·C、円錐: x²+z²=y²、|y|≤H
+let p=0, dir=1, playing=true, acc=0;
+let rotX=0.42, rotY=-0.55, drag=false, lx=0, ly=0;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---- 整数だけの判定 ----
+function diff(x,z){ const a=p*x+Q*C; return a*a - Q*Q*(x*x+z*z); }
+function inRange(x){ const a=p*x+Q*C; return a>=-Q*H && a<=Q*H; } // |y|≤H を Q倍して整数で比較
+function shape(){ const d=p*p-Q*Q; return d<0?(p===0?'円':'楕円'):(d===0?'放物線':'双曲線'); }
+
+function compute(){
+  const pts=[]; let nin=0, nedge=0;
+  for(let x=-N;x<=N;x++){ if(!inRange(x)) continue;
+    for(let z=-N;z<=N;z++){
+      const s=diff(x,z)>0;
+      let edge=false;
+      if(x<N && inRange(x+1) && (diff(x+1,z)>0)!==s) edge=true;
+      if(x>-N && inRange(x-1) && (diff(x-1,z)>0)!==s) edge=true;
+      if(z<N && (diff(x,z+1)>0)!==s) edge=true;
+      if(z>-N && (diff(x,z-1)>0)!==s) edge=true;
+      if(s) nin++; if(edge) nedge++;
+      pts.push({x,z,s,edge});
+    }}
+  return {pts,nin,nedge};
+}
+
+// ---- 観察者側の表示（ここだけ小数） ----
+function proj(x,y,z){
+  const s=14;
+  let X=x*s, Y=-y*s, Z=z*s;
+  const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rotX)-z1*Math.sin(rotX), z2=Y*Math.sin(rotX)+z1*Math.cos(rotX);
+  const f=900/(900+z2+300);
+  return {x:cv.width/2+x1*f, y:cv.height/2+y2*f, z:z2};
+}
+function draw(){
+  const {pts,nin,nedge}=compute();
+  const sh=shape();
+  const col=sh==='放物線'?css('--par'):(sh==='双曲線'?css('--hyp'):css('--ell'));
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // 円錐（上下）
+  ctx.strokeStyle=css('--cone'); ctx.lineWidth=1; ctx.globalAlpha=.55;
+  for(let i=0;i<24;i++){ const t=i/24*2*Math.PI, cx=H*Math.cos(t), cz=H*Math.sin(t);
+    const a=proj(cx,H,cz), b=proj(-cx,-H,-cz); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+  [H,-H].forEach(y=>{ ctx.beginPath(); for(let i=0;i<=64;i++){const t=i/64*2*Math.PI,q=proj(H*Math.cos(t),y,H*Math.sin(t)); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke(); });
+  ctx.globalAlpha=1;
+  // 面の上の格子点（奥から）
+  const P=pts.map(o=>{const q=proj(o.x,(p*o.x+Q*C)/Q,o.z); return {...o,q};}).sort((a,b)=>b.q.z-a.q.z);
+  for(const o of P){
+    if(o.edge){ ctx.fillStyle=col; ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(o.q.x,o.q.y,4,0,7); ctx.fill(); }
+    else if(o.s){ ctx.fillStyle=col; ctx.globalAlpha=.35; ctx.beginPath(); ctx.arc(o.q.x,o.q.y,2.2,0,7); ctx.fill(); }
+    else { ctx.fillStyle=css('--muted'); ctx.globalAlpha=.18; ctx.fillRect(o.q.x-1,o.q.y-1,2,2); }
+  }
+  ctx.globalAlpha=1;
+  // 頂点
+  const v=proj(0,0,0); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(v.x,v.y,4,0,7); ctx.fill();
+  // 読み
+  document.getElementById('r-p').textContent=`p = ${p} / ${Q}`;
+  const d=p*p-Q*Q; document.getElementById('r-d').textContent=(d>0?'+':d<0?'−':'')+Math.abs(d);
+  const rs=document.getElementById('r-s'); rs.textContent=sh; rs.style.color=col;
+  document.getElementById('r-n').textContent=`${nin} / ${nedge}`;
+  document.getElementById('pin').value=p;
+}
+function advance(){ p+=dir; if(p>=24){p=24;dir=-1;} if(p<=0){p=0;dir=1;} draw(); }
+
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; const per=1600/ +document.getElementById('speed').value;
+    // 境目 p=12 では長めに止まる
+    const hold=(p===Q)?per*3:per;
+    if(acc>=hold){acc=0; advance();} }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{playing=false; document.getElementById('play').textContent='再生'; advance();};
+document.getElementById('pin').oninput=e=>{p=+e.target.value; draw();};
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; rotX+=(e.clientY-ly)*.01; lx=e.clientX; ly=e.clientY; draw(); });
+draw(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
