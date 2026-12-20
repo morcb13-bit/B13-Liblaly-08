@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図16-2　水星をかすめるたびに、楕円が水星の楕円に重なっていく</title>
+<meta name="claude:search" content="図16-2　水星をかすめるたびに、楕円が水星の楕円に重なっていく。BepiColombo が太陽のまわりを回る楕円を、近日点と遠日点の整数だけで決まる式で格子の上に歩かせ、スイングバイのたびに楕円が縮む様子を示す動く図。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図16-2　水星をかすめるたびに、楕円が水星の楕円に重なっていく</h1>
+    <div class="sub">近日点 q と遠日点 Q（1/1000 AU の整数）だけで決まる楕円　(q + Q)·R = 2qQ − (Q − q)·X　を格子の上で一周歩く</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="900" height="900" style="aspect-ratio:1/1"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="step">次へ</button><label>速さ <input id="speed" type="range" min="1" max="12" value="6"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">いまの楕円</div><div class="v" id="r-p">—</div></div>
+      <div class="cell"><div class="k">近日点 q ／ 遠日点 Q</div><div class="v" id="r-q">—</div></div>
+      <div class="cell"><div class="k">一周の歩数</div><div class="v" id="r-n">—</div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>金星 2 回目のあとの楕円（近日点 0.335 AU、遠日点 0.731 AU）から、水星を 6 回かすめるたびの楕円を一本ずつ描いた。近日点はほとんど水星の近日点（0.307 AU）のまま、遠日点が 0.731 AU から 0.456 AU まで下がり、最後は水星の楕円（灰色、0.307／0.467 AU）にほとんど重なる。</p>
+    <div class="eq">0.335／0.731 → 0.321／0.695 → 0.304／0.632 → 0.306／0.595 → 0.306／0.470 → 0.308／0.456 AU（水星 5 回目はほとんど変わらないので省いた）</div>
+    <p>楕円が水星の楕円に重なるほど、探査機は水星と同じ速さで並んで走るようになり、水星から見た速さが小さくなる。第16章の検定 BC-2 のとおり、かすめること自体は水星から見た速さを変えない。かすめるたびに楕円の形を替え、そのあいだに電気推進が押して、水星から見た速さを落としている。</p>
+
+    <p class="note">図の操作：既定で再生し、楕円を一本ずつ、探査機が一周するあいだ描いてから次の楕円へ進む。前の楕円は薄く残す。どの楕円も、太陽を原点、近日点を右に置いてそろえてある（実際の向きは図15-1）。楕円の点は、近日点と遠日点の整数の組だけで決まる式を 8 近傍で歩いた格子点で、q・Q は BepiColombo の 8 年の図（JPL Horizons の接触軌道要素）の値。画面への置き方だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const PH=[["金星 2 回目のあと", "2021-08-10", 335, 731], ["水星 1 回目のあと", "2021-10-01", 321, 695], ["水星 2 回目のあと", "2022-06-23", 304, 632], ["水星 3 回目のあと", "2023-06-19", 306, 595], ["水星 4 回目のあと", "2024-09-04", 306, 470], ["水星 6 回目のあと", "2025-01-08", 308, 456]], PL=[['地球',983,1017],['金星',718,728],['水星',307,467]];
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(q,Q){ const A=q+Q,B=2*q*Q,C=Q-q, G=X=>B-C*X, F=(X,Y)=>A*A*(X*X+Y*Y)-G(X)*G(X);
+  let X=q,Y=0,prev=null; const pts=[[X,Y]];
+  for(let it=0;it<20000;it++){ const gx=2*A*A*X+2*G(X)*C, gy=2*A*A*Y, tx=-gy, ty=gx; let best=null;
+    for(const [dx,dy] of N8){ const d=dx*tx+dy*ty; if(d<=0) continue; const nx=X+dx, ny=Y+dy; if(prev&&nx===prev[0]&&ny===prev[1]) continue;
+      const f=Math.abs(F(nx,ny)); if(!best||f<best.f||(f===best.f&&d>best.d)) best={f,d,nx,ny}; }
+    prev=[X,Y]; X=best.nx; Y=best.ny; pts.push([X,Y]); if(it>10&&X===q&&Y===0) break; }
+  return pts; }
+const W=PH.map(p=>walk(p[2],p[3])), WP=PL.map(p=>walk(p[1],p[2]));
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SC=0.6, P=(X,Y)=>[450+X*SC, 450-Y*SC];   // 観察者側の表示
+let idx=0,k=0,playing=true,hold=0;
+const PC=['--earth','--par','--muted'];
+function line(pts,col,w,al,n){ ctx.globalAlpha=al; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); const m=n===undefined?pts.length:n;
+  for(let i=0;i<m;i++){ const q=P(...pts[i]); i?ctx.lineTo(...q):ctx.moveTo(...q);} ctx.stroke(); ctx.globalAlpha=1; }
+function read(){ const p=PH[idx]; document.getElementById('r-p').textContent=`${p[0]}（${p[1]}）`;
+  document.getElementById('r-q').textContent=`${(p[2]/1000).toFixed(3)} AU ／ ${(p[3]/1000).toFixed(3)} AU`;
+  document.getElementById('r-n').textContent=`${W[idx].length-1} 歩`; }
+function draw(){ ctx.clearRect(0,0,900,900); ctx.font='14px '+css('--f-body');
+  WP.forEach((w,i)=>{ line(w,css(PC[i]),1.4,.9); const q=P(PL[i][2]*-1,0); ctx.fillStyle=css(PC[i]); ctx.fillText(PL[i][0],q[0]-36,q[1]-6); });
+  for(let i=0;i<idx;i++) line(W[i],css('--ell'),1.2,.3);
+  line(W[idx],css('--hyp'),2.6,1,Math.min(W[idx].length,k|0));
+  const s=P(0,0); ctx.fillStyle=css('--sun'); ctx.beginPath(); ctx.arc(...s,7,0,7); ctx.fill(); ctx.fillStyle=css('--muted'); ctx.fillText('太陽',s[0]+10,s[1]+18);
+  const pt=W[idx][Math.min(W[idx].length-1,k|0)], d=P(...pt); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(...d,5,0,7); ctx.fill();
+  ctx.fillStyle=css('--muted'); ctx.fillText('近日点の向き →',780,440); }
+function loop(){ if(playing){ if(k<W[idx].length-1) k+=+document.getElementById('speed').value*4; else if(++hold>50){ hold=0; k=0; idx=(idx+1)%PH.length; read(); } } draw(); requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{k=0;hold=0;idx=(idx+1)%PH.length;read();};
+read(); loop(); window.__chk=()=>W.map(w=>w.length-1);
+</script>
+</body></html>

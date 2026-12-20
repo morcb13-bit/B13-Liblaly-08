@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図11-1　太陽のくぼみのそばで光が曲がる</title>
+<meta name="claude:search" content="太陽を重力の漏斗の底に置き、遠くの星の光が太陽のそばで曲がって地球へ届く道を立体で描く動く図。光の道は整数の双曲線の上を歩くオートマトンで描き、ニュートンの見方の曲がりと、その 2 倍になる一般相対性理論の曲がりを並べる。地球からは星が太陽の外側へずれて見える。実際の曲がり 1.75 秒角を太陽の見かけの直径と棒で比べる。重力レンズ、エディントンの日食観測。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+button.mono{font-family:var(--f-mono)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:11em minmax(0,1fr) 7em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px;min-width:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図11-1　太陽のくぼみのそばで光が曲がる</h1>
+    <div class="sub">光の道：den²(x² + y²) = (8(den + num) − num·x)² の上を歩く（e = num/den）。ピタゴラス数 (a′, L, a) で、ニュートン e = a/L、一般相対性理論 e′ = a²/(2La′)</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="bars">
+      <div class="cap">実際の大きさ（太陽の縁をかすめる光、外部の照合）：太陽の見かけの直径との比べ</div>
+      <div class="row"><span>太陽の見かけの直径</span><div class="track"><div class="fill" style="background:#f6c445;width:100%"></div></div><span class="num">1,918″</span></div>
+      <div class="row"><span>一般相対性理論の曲がり</span><div class="track"><div class="fill" style="background:var(--par);width:0.0913%"></div></div><span class="num">1.751″</span></div>
+      <div class="row"><span>ニュートンの曲がり</span><div class="track"><div class="fill" style="background:#7fb2ff;width:0.0457%"></div></div><span class="num">0.876″</span></div>
+    </div>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+    </div>
+    <div class="ctrl" id="pre"></div>
+    <div class="read">
+      <div class="cell"><div class="k">ニュートンの道 e = a/L、半分の角の sin</div><div class="v" id="r-n">—</div></div>
+      <div class="cell"><div class="k">一般相対性理論の道 e′ = a²/2La′、半分の角の sin</div><div class="v" id="r-g">—</div></div>
+      <div class="cell"><div class="k">曲がる角（a² 倍 / a⁴ 倍の cos, sin）</div><div class="v" id="r-d">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>太陽（黄色の球）を重力の漏斗の底に置く。遠くの星（左）を出た光は、太陽のそばを通って向きを変え、地球（右、水色）に届く。光の道は、第3章の図3-1 と同じく、整数で書いた双曲線の上を一歩ずつ歩くオートマトンで描く。近点（太陽にいちばん近い点）は両方の道で同じにしてある。</p>
+    <div class="eq">ニュートン：e = a/L、sin(δ/2) = L/a　　一般相対性理論：e′ = a²/(2La′)、sin(δ′/2) = 2La′/a² = sin δ（δ′ = 2δ）</div>
+    <p>青い道はニュートンの見方の曲がり、橙の道はその 2 倍曲がる一般相対性理論の道である。(16, 12, 20) なら、ニュートンの曲がる角の cos と sin は (112, 384)/400、2 倍の角は (−134912, 86016)/160000 で、どちらも (16 + 12i) を 2 回・4 回掛けた整数の回転になる。2 倍の角を双曲線の道として描けるのは、ニュートンの角が 90° より小さい（sin(δ/2) = L/a が 1/√2 より小さい）ときだけなので、ここではその 4 組を選んだ。地球から見ると、星は届いた光の向きの延長（点線）にあるように見え、本当の向きより太陽の外側へずれて見える。</p>
+    <p>図の曲がりは大きく誇張してある。実際に太陽の縁をかすめる光は、一般相対性理論で 1.751 秒角、ニュートンの見方で 0.876 秒角しか曲がらない。図の上の棒は、それを太陽の見かけの直径 1,918 秒角と比べたもので、1.75 秒角は直径の約 1,100 分の 1 にあたる（外部の照合）。1919 年の日食で、エディントンらはこのずれを測った。</p>
+    <p class="note">図の操作：既定で a を替えながら光の粒を流す。ドラッグで回す。道の歩き方と、曲がる角の整数の成分は整数の加算・乗算・比較だけで出している。漏斗の形、透視の換算、見かけの星の向きを延ばす線だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算 ----
+const Q=8, LIM=300;
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(num,den){ const U=x=>Q*(den+num)-num*x, F=(x,y)=>den*den*(x*x+y*y)-U(x)*U(x);
+  let x=Q,y=0; const p=[[x,y]];
+  for(let it=0;it<5000;it++){ const u=U(x), gx=2*den*den*x+2*num*u, gy=2*den*den*y, tx=-gy, ty=gx; let best=null;
+    for(const [dx,dy] of N8){ if(dx*tx+dy*ty<=0) continue; const nx=x+dx, ny=y+dy; if(U(nx)<0) continue;
+      const f=F(nx,ny), s=f<0?-f:f, key=[s,-dx,dy<0?-dy:dy];
+      if(!best || key[0]<best[0][0] || (key[0]===best[0][0] && (key[1]<best[0][1] || (key[1]===best[0][1] && key[2]<best[0][2])))) best=[key,nx,ny]; }
+    x=best[1]; y=best[2]; p.push([x,y]); if(Math.abs(x)>LIM||Math.abs(y)>LIM) break; }
+  return p; }
+const FAM=[[16,12,20],[24,7,25],[40,9,41],[35,12,37]];      // (a′, L, a)：sin(δ/2) = L/a < 1/√2 のものだけ
+const gmul=(p,q)=>[p[0]*q[0]-p[1]*q[1], p[0]*q[1]+p[1]*q[0]];
+const PATHS=FAM.map(([ap,L,a])=>{ const pn=walk(a,L), pg=walk(a*a,2*L*ap);
+  const full=p=>p.slice(1).reverse().map(([x,y])=>[x,-y]).concat(p);    // 鏡の向こうから近点を通ってこちらへ
+  const sq=gmul([ap,L],[ap,L]), q4=gmul(sq,sq); return {ap,L,a,n:full(pn),g:full(pg),sq,q4}; });
+// ---- 観察者側の表示 ----
+let idx=0, t=0, playing=true, acc=0, hold=0, rotX=0.62, rotY=-0.25, drag=false, lx=0, ly=0;
+const SC=1.55, RS=2, RMAX=420, DEPTH=120;
+const depth=r=>{ const rr=Math.max(r,RS+0.01); return -DEPTH*(1-Math.sqrt((rr-RS)/(RMAX-RS))); };
+function proj(X,Y,Z){ const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rotX)-z1*Math.sin(rotX), z2=Y*Math.sin(rotX)+z1*Math.cos(rotX);
+  const f=1200/(1200+z2); return {x:480+x1*f, y:330-y2*f, z:z2, f}; }
+const P3=(x,y)=>{ const X=y*SC, Z=-x*SC, r=Math.hypot(x,y); return proj(X,depth(r),Z); };   // 格子の (x, y) を漏斗の上へ
+function drawPath(p,col,w,dash,upto){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.setLineDash(dash||[]); ctx.beginPath();
+  const n=upto===undefined?p.length:Math.min(p.length,upto); for(let i=0;i<n;i++){ const P=P3(p[i][0],p[i][1]); i?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y); } ctx.stroke(); ctx.setLineDash([]); }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#ffffff'; for(let i=0;i<140;i++){ const x=(i*137.508)%960, y=(i*71.3+i*i*0.37)%720; ctx.globalAlpha=.2+(i%5)*.1; ctx.fillRect(x,y,1.3,1.3); } ctx.globalAlpha=1;
+  // 漏斗の網
+  ctx.strokeStyle='#c4b5fd'; ctx.lineWidth=1;
+  for(let i=1;i<=14;i++){ const r=RS+ (RMAX-RS)*Math.pow(i/14,2); ctx.globalAlpha=.25; ctx.beginPath();
+    for(let j=0;j<=96;j++){ const a=j/96*2*Math.PI, P=proj(r*SC*Math.cos(a),depth(r),r*SC*Math.sin(a)); j?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y);} ctx.stroke(); }
+  for(let j=0;j<24;j++){ const a=j/24*2*Math.PI; ctx.globalAlpha=.2; ctx.beginPath();
+    for(let i=0;i<=40;i++){ const r=RS+(RMAX-RS)*Math.pow(i/40,2), P=proj(r*SC*Math.cos(a),depth(r),r*SC*Math.sin(a)); i?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y);} ctx.stroke(); }
+  ctx.globalAlpha=1;
+  const D=PATHS[idx];
+  // 道
+  drawPath(D.n,'#7fb2ff',2,[6,5]);
+  drawPath(D.g,css('--par'),2.6);
+  // 太陽
+  const c0=proj(0,depth(RS+0.5),0), rad=9*SC*c0.f*1.6;
+  const g=ctx.createRadialGradient(c0.x-rad*.3,c0.y-rad*.3,rad*.1,c0.x,c0.y,rad*1.6); g.addColorStop(0,'#fff6c8'); g.addColorStop(.45,'#f6c445'); g.addColorStop(1,'rgba(246,196,69,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(c0.x,c0.y-rad*.4,rad*1.6,0,7); ctx.fill();
+  // 星（はじめ）と地球（終わり）、見かけの星の向き
+  const s0=D.g[0], e0=D.g[D.g.length-1], e1=D.g[D.g.length-12];
+  const Ps=P3(s0[0],s0[1]), Pe=P3(e0[0],e0[1]);
+  ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(Ps.x,Ps.y,5,0,7); ctx.fill(); ctx.font='600 15px '+css('--f-body'); ctx.fillText('星',Ps.x-22,Ps.y+5);
+  const dx=e0[0]-e1[0], dy=e0[1]-e1[1], L=Math.hypot(dx,dy);            // 届いた向きを延ばす（表示）
+  ctx.strokeStyle='#ffffff'; ctx.globalAlpha=.55; ctx.setLineDash([4,6]); ctx.beginPath(); ctx.moveTo(Pe.x,Pe.y);
+  const far=P3(e0[0]-dx/L*560, e0[1]-dy/L*560); ctx.lineTo(far.x,far.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+  ctx.fillStyle='#ffffff'; ctx.globalAlpha=.6; ctx.beginPath(); ctx.arc(far.x,far.y,4,0,7); ctx.fill(); ctx.globalAlpha=1;
+  ctx.fillStyle='#cfd8e8'; ctx.font='13px '+css('--f-body'); ctx.fillText('地球から見た星の向き',far.x+6,far.y-6);
+  ctx.fillStyle='#7cc8f2'; ctx.beginPath(); ctx.arc(Pe.x,Pe.y,7,0,7); ctx.fill(); ctx.fillStyle='#cfe9ff'; ctx.font='600 15px '+css('--f-body'); ctx.fillText('地球',Pe.x+10,Pe.y+5);
+  // 光の粒（一般相対性理論の道の上）
+  const k=Math.min(D.g.length-1,Math.floor(t)); const Pk=P3(D.g[k][0],D.g[k][1]);
+  ctx.fillStyle='#fff'; ctx.shadowColor=css('--par'); ctx.shadowBlur=12; ctx.beginPath(); ctx.arc(Pk.x,Pk.y,5,0,7); ctx.fill(); ctx.shadowBlur=0;
+  ctx.fillStyle='#97a1b3'; ctx.font='14px '+css('--f-body');
+  ctx.fillText('青の点線：ニュートンの曲がり　橙：一般相対性理論（2 倍）',16,700);
+  ctx.fillText('曲がりは誇張した模型',760,700);
+}
+function read(){ const D=PATHS[idx];
+  document.getElementById('r-n').textContent=`e = ${D.a}/${D.L}、sin = ${D.L}/${D.a}`;
+  document.getElementById('r-g').textContent=`e′ = ${D.a*D.a}/${2*D.L*D.ap}、sin = ${2*D.L*D.ap}/${D.a*D.a}`;
+  document.getElementById('r-d').textContent=`(${D.sq[0]}, ${D.sq[1]}) / (${D.q4[0]}, ${D.q4[1]})`;
+  document.querySelectorAll('#pre button').forEach((z,m)=>z.classList.toggle('on',m===idx)); }
+let last=performance.now();
+function loop(tt){ const dt=tt-last; last=tt;
+  if(playing){ acc+=dt; if(acc>=30){ acc=0; const D=PATHS[idx]; if(t<D.g.length-1) t+=+document.getElementById('speed').value*0.8; else if(++hold>50){ hold=0; t=0; idx=(idx+1)%PATHS.length; read(); } } }
+  draw(); requestAnimationFrame(loop); }
+const pre=document.getElementById('pre');
+pre.innerHTML='<span style="font-size:.85rem;color:var(--muted)">ピタゴラス数 (a′, L, a)：</span>'+PATHS.map((D,i)=>`<button class="mono">(${D.ap}, ${D.L}, ${D.a})</button>`).join('');
+pre.querySelectorAll('button').forEach((bt,i)=>bt.onclick=()=>{ idx=i; t=0; hold=0; read(); });
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; rotX=Math.min(1.45,Math.max(0.15,rotX+(e.clientY-ly)*.01)); lx=e.clientX; ly=e.clientY; });
+read(); requestAnimationFrame(loop);
+window.__chk=()=>PATHS.map(D=>[D.a, (D.n.length-1)/2, (D.g.length-1)/2, D.sq, D.q4]);
+</script>
+</body>
+</html>

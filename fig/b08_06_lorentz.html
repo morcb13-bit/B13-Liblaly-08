@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図6-1　ピタゴラス数で書くローレンツ変換 ── 光の線だけは動かない</title>
+<meta name="claude:search" content="ミンコフスキー図（縦が時間 t、横が x）の上の整数の出来事を、ピタゴラス数 (a, b, c) で書いた整数のローレンツ変換 (a·t′, a·x′) = (c·t − b·x, c·x − b·t) で移す動く図。速さ b/c の変換を続けると出来事は双曲線 t² − x² = 一定に沿って滑り、45° の光の線の上の点だけは光の線から動かない。何回続けても速さは光速に届かない。円の回転に切り替える対照つき。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:1/1;display:block;max-width:720px;margin:0 auto}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+button.mono{font-family:var(--f-mono)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図6-1　ピタゴラス数で書くローレンツ変換 ── 光の線だけは動かない</h1>
+    <div class="sub">(a·t′, a·x′) = (c·t − b·x, c·x − b·t)　速さ b/c、a² + b² = c²</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="760" height="760"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="back">一回戻す</button>
+      <button id="fwd">一回続ける</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+      <button id="mode">変換：ローレンツ</button>
+    </div>
+    <div class="ctrl" id="pre"></div>
+    <div class="read">
+      <div class="cell"><div class="k">続けた回数</div><div class="v" id="r-n">0</div></div>
+      <div class="cell"><div class="k">合わせた変換 (a, b, c)</div><div class="v" id="r-t">(1, 0, 1)</div></div>
+      <div class="cell"><div class="k">合わせた速さ b / c</div><div class="v" id="r-v">0</div></div>
+      <div class="cell"><div class="k">c − b（光速までの残り）</div><div class="v" id="r-r">1</div></div>
+      <div class="cell"><div class="k">そのまま足した速さ</div><div class="v" id="r-g">0</div></div>
+      <div class="cell"><div class="k">t² − x² が保たれた出来事 / 光の線に残った点</div><div class="v" id="r-k">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>縦が時間 t、横が場所 x。速さ 3/5 なら、一回の変換で光の線 t = x の向きに 2 倍伸び、t = −x の向きに 2 分の 1 に縮む（4/5 なら 3 倍と 3 分の 1）。45° の二本の線は光の線（t = ±x）で、灰色の曲線は t² − x² が一定の双曲線。整数の出来事 (t, x)（−6〜6）を、ピタゴラス数 (a, b, c) で書いたローレンツ変換で移す。両辺に a を掛けた形なので、割り算は要らない。</p>
+    <div class="eq">(a·t′, a·x′) = (c·t − b·x, c·x − b·t)　　(a·t′)² − (a·x′)² = a²·(t² − x²)</div>
+    <p>同じ変換を続けると、出来事は自分の双曲線に沿って滑っていき、光の線の上の点は光の線から動かない。二つの変換を続けた結果は、(a₁a₂, b₁c₂ + c₁b₂, c₁c₂ + b₁b₂) の一つの変換になる。4/5 を 2 回続けると 40/41、3 回で 364/365、4 回で 3280/3281。c − b はずっと 1 のままで、速さは光速に近づくが届かない。そのまま足した速さ（8/5、12/5、…）は 2 回目で光速を越える。</p>
+    <p>「変換」のボタンで、同じピタゴラス数の円の回転 (c·t′, c·x′) = (a·t − b·x, b·t + a·x) に切り替えられる。円の回転では t² + x² が保たれ、光の線の上の点は光の線から外れていく。光の線を動かさないのは、符号が一つ違うローレンツ変換のほうだけである。</p>
+    <p class="note">図の操作：既定で、速さ 3/5 の変換を 3 回まで続けては戻す。ボタンで速さ（ピタゴラス数）を選ぶ。変換・合成・保たれたかの判定は整数（大きな整数）の加算・乗算・比較だけで出している。点を画面に置く a での割り算と、一回ぶんの動きを滑らかにつなぐ補間だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算（BigInt） ----
+const PRE=[[3n,4n,5n],[4n,3n,5n],[5n,12n,13n],[12n,5n,13n],[8n,15n,17n],[7n,24n,25n]];
+const compL=(P,R)=>[P[0]*R[0], P[1]*R[2]+P[2]*R[1], P[2]*R[2]+P[1]*R[1]];      // ローレンツの合成
+const compC=(P,R)=>[P[0]*R[0]-P[1]*R[1], P[0]*R[1]+P[1]*R[0], P[2]*R[2]];      // 円の回転の合成
+const inv=P=>[P[0],-P[1],P[2]];
+function power(base,k,circle){ let P=circle?[1n,0n,1n]:[1n,0n,1n]; const B=k<0?inv(base):base; for(let i=0;i<Math.abs(k);i++) P=(circle?compC:compL)(P,B); return P; }
+// 移した出来事：ローレンツは (a·t′, a·x′)、円は (c·t′, c·x′)。s は割る数
+function apply(P,t,x,circle){ const [a,b,c]=P; return circle?{u:a*t-b*x, v:b*t+a*x, s:c}:{u:c*t-b*x, v:c*x-b*t, s:a}; }
+const EV=[]; for(let t=-6;t<=6;t++) for(let x=-6;x<=6;x++) EV.push([BigInt(t),BigInt(x)]);
+let base=PRE[1], k=0, circle=false;
+function stats(P){
+  let kept=0, light=0, lightAll=0;
+  for(const [t,x] of EV){ const {u,v,s}=apply(P,t,x,circle);
+    if(u*u-v*v===s*s*(t*t-x*x)) kept++;
+    if((t===x||t===-x)&&!(t===0n&&x===0n)){ lightAll++; if(u===v||u===-v) light++; } }
+  return {kept,light,lightAll};
+}
+// ---- 観察者側の表示 ----
+const R=10, W=760, S=W/(2*R), O=W/2;
+const px=x=>O+x*S, py=t=>O-t*S;
+let from=null, to=null, f=1, playing=true, acc=0, hold=0, dir=1;
+function positions(P){ return EV.map(([t,x])=>{ const {u,v,s}=apply(P,t,x,circle); return [Number(u)/Number(s), Number(v)/Number(s)]; }); }
+function draw(){
+  ctx.clearRect(0,0,W,W);
+  // 双曲線 t² − x² = ±m
+  ctx.strokeStyle=css('--cone'); ctx.globalAlpha=.45; ctx.lineWidth=1;
+  for(let m=1;m<=36;m+=(m<4?1:(m<16?4:10))) for(const sg of [1,-1]) for(const br of [1,-1]){
+    ctx.beginPath(); let st=false;
+    for(let q=-3;q<=3.001;q+=0.05){ const r=Math.sqrt(m); const t=sg>0?br*r*Math.cosh(q):r*Math.sinh(q), x=sg>0?r*Math.sinh(q):br*r*Math.cosh(q);
+      if(Math.abs(t)>R||Math.abs(x)>R){ st=false; continue; } st?ctx.lineTo(px(x),py(t)):ctx.moveTo(px(x),py(t)); st=true; }
+    ctx.stroke(); }
+  ctx.globalAlpha=1;
+  // 軸と光の線
+  ctx.strokeStyle=css('--line'); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,O); ctx.lineTo(W,O); ctx.moveTo(O,0); ctx.lineTo(O,W); ctx.stroke();
+  ctx.strokeStyle=css('--par'); ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(W,W); ctx.moveTo(W,0); ctx.lineTo(0,W); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font='16px '+css('--f-body'); ctx.fillText('t（時間）',O+8,18); ctx.fillText('x（場所）',W-74,O-8);
+  ctx.fillStyle=css('--par'); ctx.fillText('光の線 t = x',W-122,26);
+  // 出来事
+  const A=positions(from), B=positions(to);
+  EV.forEach(([t,x],i)=>{ const [t0,x0]=A[i], [t1,x1]=B[i];
+    let tt, xx;
+    if(!circle){ // 双曲線に沿って補間（表示）
+      const ui=t0+x0, vi=t0-x0, uf=t1+x1, vf=t1-x1;
+      const lu=(ui!==0&&uf!==0&&ui*uf>0)?ui*Math.pow(uf/ui,f):ui+(uf-ui)*f, lv=(vi!==0&&vf!==0&&vi*vf>0)?vi*Math.pow(vf/vi,f):vi+(vf-vi)*f;
+      tt=(lu+lv)/2; xx=(lu-lv)/2;
+    } else { const r0=Math.hypot(t0,x0), a0=Math.atan2(t0,x0), a1=Math.atan2(t1,x1); let d=a1-a0; while(d>Math.PI) d-=2*Math.PI; while(d<-Math.PI) d+=2*Math.PI; tt=r0*Math.sin(a0+d*f); xx=r0*Math.cos(a0+d*f); }
+    if(Math.abs(tt)>R||Math.abs(xx)>R) return;
+    const onLight=(t===x||t===-x)&&!(t===0n&&x===0n);
+    const tl=t*t-x*x; ctx.fillStyle=onLight?css('--par'):(tl>0n?css('--ell'):(tl<0n?css('--hyp'):css('--ink')));
+    ctx.beginPath(); ctx.arc(px(xx),py(tt),onLight?5:3.5,0,7); ctx.fill(); });
+}
+function read(){
+  const P=to, [a,b,c]=P;
+  document.getElementById('r-n').textContent=k;
+  document.getElementById('r-t').textContent=`(${a}, ${b}, ${c})`;
+  if(!circle){ document.getElementById('r-v').textContent=`${b} / ${c}`; document.getElementById('r-r').textContent=`${c-(b<0n?-b:b)}`; }
+  else { document.getElementById('r-v').textContent='（円の回転）'; document.getElementById('r-r').textContent='—'; }
+  const n=BigInt(k<0?-k:k), sg=k<0?'−':''; document.getElementById('r-g').textContent=k? `${sg}${n*base[1]} / ${base[2]}`+(n*base[1]>base[2]?'（光速を越える）':''):'0';
+  const st=stats(P); document.getElementById('r-k').textContent=`${st.kept} / ${EV.length}　・　${st.light} / ${st.lightAll}`;
+}
+function go(nk){ from=to||power(base,k,circle); k=nk; to=power(base,k,circle); f=0; read(); }
+function reset(){ k=0; to=power(base,0,circle); from=to; f=1; dir=1; hold=0; read(); draw(); }
+function advance(){ if(f<1) return; if(++hold<10) return; hold=0; if(k>=3) dir=-1; if(k<=0&&dir<0){ dir=1; } go(k+dir); }
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(f<1){ f=Math.min(1,f+dt/900*(+document.getElementById('speed').value/5)); draw(); }
+  else if(playing){ acc+=dt; if(acc>=60){ acc=0; advance(); } }
+  requestAnimationFrame(loop); }
+const pre=document.getElementById('pre');
+pre.innerHTML='<span style="font-size:.85rem;color:var(--muted)">速さ：</span>'+PRE.map((P,i)=>`<button class="mono${i===1?' on':''}" data-i="${i}">${P[1]}/${P[2]}</button>`).join('');
+pre.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ base=PRE[+bt.dataset.i]; pre.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===bt)); reset(); });
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('fwd').onclick=()=>{ playing=false; document.getElementById('play').textContent='再生'; if(k<6) go(k+1); };
+document.getElementById('back').onclick=()=>{ playing=false; document.getElementById('play').textContent='再生'; if(k>-6) go(k-1); };
+document.getElementById('mode').onclick=e=>{ circle=!circle; e.target.textContent=circle?'変換：円の回転（対照）':'変換：ローレンツ'; e.target.classList.toggle('on',circle); reset(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+reset(); requestAnimationFrame(loop);
+window.__chk=()=>{ const r=[]; for(const c of [false,true]){ circle=c; for(let kk=1;kk<=4;kk++){ const P=power(PRE[0],kk,c); r.push([String(P),JSON.stringify(stats(P),(k,v)=>v)]); } } circle=false; return r; };
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図14-2　木星をかすめて太陽へまっすぐ</title>
+<meta name="claude:search" content="図14-2　木星をかすめて太陽へまっすぐ。地球を出た探査機が木星をかすめて太陽から見た円錐曲線を乗り換える様子を、整数の格子を歩くオートマトンで真上から描く動く図。スイングバイ。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図14-2　木星をかすめて太陽へまっすぐ</h1>
+    <div class="sub">太陽 μ = 720、地球 r = 4、木星 r = 20・V = (0, 6)。(3, 1) で着き、(7, 24, 25) の回転で木星の前をかすめる</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+        <div class="ctrl"><button id="play">止める</button><button id="step">一歩</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">木星に着くまで（地球から）</div><div class="v" id="r-a">—</div></div>
+      <div class="cell"><div class="k">木星を出たあと</div><div class="v" id="r-b">—</div></div>
+      <div class="cell"><div class="k">木星をかすめる回転（半角の組）／近点</div><div class="v" id="r-t">—</div></div>
+      <div class="cell"><div class="k">太陽から見た速さ（外部の照合）</div><div class="v" id="r-s">—</div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>太陽を真上から見た図。探査機は地球の軌道（水色）を横切る楕円（青）で木星の軌道まで上がり、木星の前をかすめる。太陽のまわりを回る勢い h = x·v_y − y·v_x を木星に返し、出ていく速さは (−99, 107)/625 になる。道はほとんど直線の楕円になって、近点が太陽の半径より内側に入り、噴射なしで太陽に落ちる。</p>
+    <div class="eq">道の式（木星の位置 (20, 0)、速さ (m/c, n/c)）：μc²·R = 10·400n² − (20n² − μc²)·X + 20mn·Y<br>種類：r·v² − 2μ の符号　負 → 楕円、0 → 放物線、正 → 双曲線</div>
+    <p class="note">図の操作：既定で再生し、地球の軌道から木星まで、木星から先までを一歩ずつ進める。道の点、種類の判定、太陽に落ちるかの判定は整数の加算・乗算・比較だけで出している。画面への置き方と km/s への換算（1 = 13.07/6 km/s、木星の公転の速さから）だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+// ---- 整数だけの計算（sv_paths.py と同じオートマトン、BigInt） ----
+const MU=720n, SL=10n;
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+const ab=x=>x<0n?-x:x;
+function conic(m,n,c){ m=BigInt(m);n=BigInt(n);c=BigInt(c);
+  const k=MU*c*c, a=SL*400n*n*n, bx=-(20n*n*n-MU*c*c), by=20n*m*n;
+  const G=(X,Y)=>a+bx*X+by*Y, F=(X,Y)=>k*k*(X*X+Y*Y)-G(X,Y)**2n; return {k,G,F,bx,by,m,n,c}; }
+function walk(m,n,c,forward,stop){ const C=conic(m,n,c); let X=200n,Y=0n,prev=null,sg=1n; const pts=[[200,0]];
+  const tx0=forward?C.m:-C.m, ty0=forward?C.n:-C.n;
+  for(let it=0;it<5000;it++){ const g=C.G(X,Y), gx=2n*C.k*C.k*X-2n*g*C.bx, gy=2n*C.k*C.k*Y-2n*g*C.by; let tx=-gy,ty=gx;
+    if(it===0) sg=(tx*tx0+ty*ty0>0n)?1n:-1n; tx*=sg; ty*=sg; let best=null;
+    for(const [dx,dy] of N8){ const DX=BigInt(dx),DY=BigInt(dy), dot=DX*tx+DY*ty; if(dot<=0n) continue;
+      const nx=X+DX, ny=Y+DY; if(prev&&nx===prev[0]&&ny===prev[1]) continue; if(C.G(nx,ny)<0n) continue;
+      const f=ab(C.F(nx,ny));
+      if(!best||f<best.f||(f===best.f&&dot>best.d)) best={f,d:dot,nx,ny}; }
+    if(!best) break; prev=[X,Y]; X=best.nx; Y=best.ny; pts.push([Number(X),Number(Y)]); if(stop(Number(X),Number(Y))) break; }
+  return pts; }
+function kind(m,n,c){ m=BigInt(m);n=BigInt(n);c=BigInt(c); const Ex=20n*n*n-MU*c*c, Ey=-20n*m*n, L=Ex*Ex+Ey*Ey, R=(MU*c*c)**2n;
+  return L<R?'楕円':(L===R?'放物線':'双曲線'); }
+function Dsign(m,n,c){ m=BigInt(m);n=BigInt(n);c=BigInt(c); const d=20n*(m*m+n*n)-2n*MU*c*c; return d<0n?'負':(d===0n?'0':'正'); }
+const CASES={
+ voyager:{name:'地球 → 木星 → 太陽系の外',arr:[0,3,1],dep:[2160,14643,1681],tr:[40,9,41],rp:'1.04',view:44,
+   stop:(X,Y)=>X*X+Y*Y>=440*440},
+ icarus:{name:'地球 → 木星 → 太陽へまっすぐ',arr:[3,1,1],dep:[-99,107,625],tr:[7,24,25],rp:'28',view:24,
+   stop:(X,Y)=>X*X+Y*Y<=9}};
+for(const k in CASES){ const o=CASES[k];
+  o.A=walk(...o.arr,false,(X,Y)=>X*X+Y*Y<=1600).reverse(); o.B=walk(...o.dep,true,o.stop);
+  o.kA=kind(...o.arr); o.kB=kind(...o.dep); o.DA=Dsign(...o.arr); o.DB=Dsign(...o.dep);
+  const g=(m,n,c)=>{const C=conic(m,n,c); return (X,Y)=>Number(C.G(BigInt(X),BigInt(Y)))/Number(C.k)/10;}; o.hA=g(...o.arr); o.hB=g(...o.dep); }
+window.__chk=()=>Object.fromEntries(Object.entries(CASES).map(([k,o])=>[k,[o.A.length-1,o.A[0],o.B.length-1,o.B[o.B.length-1],o.kA,o.kB]]));
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let cur='icarus',k=0,playing=true;
+const U=13.07/6; // 観察者側の換算
+const sp=(m,n,c)=>Math.hypot(m,n)/c;
+function read(){ const o=CASES[cur];
+  document.getElementById('r-a').textContent=`${o.kA}（r·v² − 2μ が${o.DA}）`;
+  document.getElementById('r-b').textContent=`${o.kB}（r·v² − 2μ が${o.DB}）`+(cur==='icarus'?'、近点は太陽の中':'');
+  document.getElementById('r-t').textContent=`(${o.tr.join(', ')})／木星の半径の ${o.rp} 倍`;
+  document.getElementById('r-s').textContent=`${(sp(...o.arr)*U).toFixed(1)} → ${(sp(...o.dep)*U).toFixed(1)} km/s`+(cur==='voyager'?'（脱出 18.5）':'');
+ }
+function draw(){ const o=CASES[cur], W=cv.width,H=cv.height, s=(H*0.46)/o.view, P=(X,Y)=>[W/2+X/10*s, H/2-Y/10*s];
+  ctx.clearRect(0,0,W,H);
+  const circ=(r,col,w,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash||[]);ctx.beginPath();ctx.arc(W/2,H/2,r*s,0,7);ctx.stroke();ctx.setLineDash([]);};
+  circ(20,css('--cone'),1,[4,4]); circ(4,css('--earth'),1.5);
+  ctx.fillStyle=css('--sun'); ctx.beginPath(); ctx.arc(W/2,H/2,cur==='icarus'?9:6,0,7); ctx.fill();
+  const total=o.A.length+o.B.length, kk=Math.min(total-1,k|0);
+  const line=(pts,n,col,w)=>{ if(n<1)return; ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); for(let i=0;i<=n&&i<pts.length;i++){const q=P(...pts[i]); i?ctx.lineTo(...q):ctx.moveTo(...q);} ctx.stroke(); };
+  ctx.globalAlpha=.18; line(o.A,o.A.length-1,css('--ell'),2); line(o.B,o.B.length-1,o.kB==='双曲線'?css('--hyp'):css('--ell'),2); ctx.globalAlpha=1;
+  line(o.A,Math.min(kk,o.A.length-1),css('--ell'),2.6);
+  if(kk>=o.A.length) line(o.B,kk-o.A.length,o.kB==='双曲線'?css('--hyp'):css('--ell'),2.6);
+  // 木星と速さの三角形（観察者側の表示）
+  const J=P(200,0); ctx.fillStyle='#c79a6b'; ctx.beginPath(); ctx.arc(J[0],J[1],7,0,7); ctx.fill();
+  const arrow=(x0,y0,dx,dy,col,lab)=>{const L=14; const x1=x0+dx*L,y1=y0-dy*L; ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    const a=Math.atan2(y1-y0,x1-x0); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1-8*Math.cos(a-.4),y1-8*Math.sin(a-.4)); ctx.lineTo(x1-8*Math.cos(a+.4),y1-8*Math.sin(a+.4)); ctx.fill(); if(lab) ctx.fillText(lab,x1+6,y1); };
+  ctx.font='13px '+css('--f-body');
+  arrow(J[0],J[1],0,6,'#c79a6b','V');
+  const [m0,n0,c0]=o.arr,[m1,n1,c1]=o.dep;
+  if(kk<o.A.length) arrow(J[0]+30,J[1]+40,m0/c0,n0/c0,css('--ell'),'v');
+  else arrow(J[0]+30,J[1]+40,m1/c1,n1/c1,o.kB==='双曲線'?css('--hyp'):css('--ell'),"v′");
+  // 探査機
+  const q=kk<o.A.length?o.A[kk]:o.B[Math.min(o.B.length-1,kk-o.A.length)], Q=P(...q);
+  ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(Q[0],Q[1],5,0,7); ctx.fill();
+  ctx.fillStyle=css('--muted'); ctx.fillText('太陽',W/2+10,H/2+16); const E=P(-40,-40); ctx.fillText('地球の軌道',P(0,-40)[0]+6,P(0,-40)[1]+14); ctx.fillText('木星',J[0]+10,J[1]+18);
+}
+let hold=0;
+function loop(){ const o=CASES[cur], total=o.A.length+o.B.length; if(playing){ if(k<total-1) k+=+document.getElementById('speed').value*0.4; else if(++hold>80){hold=0;k=0;} } draw(); requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{playing=false;document.getElementById('play').textContent='再生';k+=1;};
+
+read(); loop();
+</script>
+</body>
+</html>

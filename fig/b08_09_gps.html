@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図9-1　地球のくぼみの上の時計 ── 地上と GPS 衛星</title>
+<meta name="claude:search" content="地球を中心に、重力の深さを放物線の漏斗（フラムの放物面）として立体で描き、地上の時計・GPS 衛星の時計・遠くの時計が同じあいだに打つ刻みを整数で比べる動く図。深さ R = 60² の模型で、地上は 448/452、GPS は 899/901 の割合で刻む。深いところの時計ほど刻みが少ない。実際の GPS の一日 +38.5 マイクロ秒は外部の照合として示す。一般相対性理論の重力による時間の遅れ。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図9-1　地球のくぼみの上の時計 ── 地上と GPS 衛星</h1>
+    <div class="sub">深さ R = 60²。位置 r = c² で、遠くの時計が c 刻むあいだに a 刻む（a² + 60² = c²）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="bars" aria-label="地上の時計との刻みの差">
+      <div class="cap">地上の時計より多く刻んだ数（同じあいだに）</div>
+      <div class="row"><span>遠くの時計</span><div class="track"><div class="fill" id="b-f" style="background:var(--muted);width:0"></div></div><span class="num" id="n-f">0</span></div>
+      <div class="row"><span>GPS 衛星</span><div class="track"><div class="fill" id="b-g" style="background:var(--par);width:0"></div></div><span class="num" id="n-g">0</span></div>
+      <div class="row"><span>地上</span><div class="track"><div class="fill" style="background:var(--hyp);width:0"></div></div><span class="num">0</span></div>
+    </div>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+      <button id="reset">刻みを 0 に戻す</button>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">遠くの時計（比 1）</div><div class="v" id="r-f">0</div></div>
+      <div class="cell"><div class="k">GPS 衛星の時計（比 899/901）</div><div class="v" id="r-g">0</div></div>
+      <div class="cell"><div class="k">地上の時計（比 448/452）</div><div class="v" id="r-e">0</div></div>
+      <div class="cell"><div class="k">GPS − 地上（重力の分）</div><div class="v" id="r-d">0</div></div>
+    </div>
+    <div class="ext">外部の照合（実際の地球、観察者側の小数計算）：GPS 衛星の時計は地上より一日に、重力の分で +45.7 マイクロ秒進み、速さの分で −7.2 マイクロ秒遅れ、合わせて +38.5 マイクロ秒進む。</div>
+  </div>
+
+  <section class="desc">
+    <p>地球のまわりの重力の深さを、放物線の漏斗として描く。漏斗の高さ z は位置 r で z² = 4R(r − R) を満たし（知識：フラムの放物面）、時計を置く位置では z = 2·60·a がちょうど整数になる。地球に近いほど漏斗は深い。</p>
+    <div class="eq">地上：r = 452² = 204,304　比 448/452　　GPS：r = 901² = 811,801　比 899/901　　遠く：比 1</div>
+    <p>三つの時計は、どれも自分の場所で一刻みずつ進む。遠くの時計が 452 × 901 = 407,252 刻むあいだに、GPS の時計は 899 × 452 = 406,348、地上の時計は 448 × 901 = 403,648 刻む。深いところにある地上の時計ほど、同じあいだの刻みが少ない。GPS の時計は地上より 2,700 刻み多い。</p>
+    <p>地上で 448/452 になる深さは、そこから抜け出す速さ 60/452 の脚と同じ刻み方である（第7章）。遅れているのではなく、くぼみの深いところにいるぶん、刻み数の少ない道の上にいる。</p>
+    <p>この模型の深さは、実際の地球よりずっと深い（地上の比が 1 からずれる量は、実際には約 7×10⁻¹⁰、模型では約 9×10⁻³）。地上と GPS の位置の比は模型で 3.97、実際の軌道半径の比は 4.17。衛星の速さの分は模型の刻みに入れていない。実際の値は、図の上の点線の枠に外部の照合として示した。</p>
+    <p>図の下の棒は、地上の時計より多く刻んだ数。最後まで流すと、遠くの時計は 3,604、GPS の時計は 2,700 だけ地上より多く刻む。地球から離れるほど、同じあいだの刻みが増える。</p>
+    <p class="note">図の操作：既定で遠くの時計を進め、ほかの二つの刻みを整数の比較（n·c ≤ T·a を満たす最大の n）で数える。ドラッグで回す。地球・漏斗の形・衛星の動き・透視の換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算 ----
+const L=60, R=L*L, E={a:448,c:452}, G={a:899,c:901};
+let T=0;                                                   // 遠くの時計の刻み（整数）
+let nE=0, nG=0;                                            // n·c ≤ T·a を満たす最大の n（足しながら更新）
+function advanceTicks(k){ for(let i=0;i<k;i++){ T++; while((nE+1)*E.c<=T*E.a) nE++; while((nG+1)*G.c<=T*G.a) nG++; } }
+// ---- 観察者側の表示 ----
+const rE=E.c*E.c, rG=G.c*G.c, rMax=rG*1.7;
+const SC=340/rG;                                           // 画面の半径は r に比例（表示）
+const zOf=r=>Math.sqrt(4*R*(r-R));                         // フラムの放物面（表示）
+const zMax=zOf(rMax), DEPTH=190;
+const hOf=r=>-(zMax-zOf(r))/(zMax-zOf(rE))*DEPTH;          // 漏斗の深さ（地上で −DEPTH、遠くで 0）
+let rotX=0.5, rotY=0, drag=false, lx=0, ly=0, ang=0, playing=true, acc=0;
+function proj(x,y,z){ const x1=x*Math.cos(rotY)+z*Math.sin(rotY), z1=-x*Math.sin(rotY)+z*Math.cos(rotY);
+  const y2=y*Math.cos(rotX)-z1*Math.sin(rotX), z2=y*Math.sin(rotX)+z1*Math.cos(rotX);
+  const f=1100/(1100+z2); return {x:480+x1*f, y:250-y2*f, z:z2, f}; }
+function ring(r,h,col,w,alpha,front){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.globalAlpha=alpha; ctx.beginPath(); let st=false;
+  for(let i=0;i<=96;i++){ const t=i/96*2*Math.PI, P=proj(r*SC*Math.cos(t),h,r*SC*Math.sin(t));
+    if(front!==undefined && P.z>=front){ st=false; continue; } st?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y); st=true; } ctx.stroke(); ctx.globalAlpha=1; }
+const NET='#c4b5fd';                                         // 網の色（地球の水色と分ける）
+function net(front,a1,a2,col){ const NC=col||NET; const rs=[]; for(let i=0;i<=18;i++){ const r=rE+(rMax-rE)*Math.pow(i/18,1.6); rs.push(r); ring(r,hOf(r),NC,1,a1,front); }
+  for(let j=0;j<24;j++){ const t=j/24*2*Math.PI; ctx.strokeStyle=NC; ctx.globalAlpha=a2; ctx.lineWidth=1; ctx.beginPath(); let st=false;
+    rs.forEach(r=>{ const P=proj(r*SC*Math.cos(t),hOf(r),r*SC*Math.sin(t)); if(front!==undefined && P.z>=front){ st=false; return; } st?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y); st=true; }); ctx.stroke(); }
+  ctx.globalAlpha=1; }
+function earth(cx,cy,rad){                                  // 水色の球（表示）
+  const g=ctx.createRadialGradient(cx-rad*.35,cy-rad*.35,rad*.1,cx,cy,rad); g.addColorStop(0,'#cdeeff'); g.addColorStop(.55,'#7cc8f2'); g.addColorStop(1,'#3a8fc4');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,rad,0,7); ctx.fill();
+  const s=ctx.createRadialGradient(cx,cy,rad*.95,cx,cy,rad*1.12); s.addColorStop(0,'rgba(150,215,255,.4)'); s.addColorStop(1,'rgba(150,215,255,0)');
+  ctx.fillStyle=s; ctx.beginPath(); ctx.arc(cx,cy,rad*1.12,0,7); ctx.fill();
+}
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // 星
+  ctx.fillStyle='#ffffff'; for(let i=0;i<120;i++){ const x=(i*137.508)%960, y=(i*71.3+i*i*0.37)%720; ctx.globalAlpha=.25+(i%5)*.1; ctx.fillRect(x,y,1.4,1.4); } ctx.globalAlpha=1;
+  // 漏斗（地上から外へ）：奥も含めて全体を先に描く
+  net(undefined,.28,.22);
+  // 地球（漏斗の底）
+  const c0=proj(0,hOf(rE),0), rad=rE*SC*c0.f*0.98; earth(c0.x,c0.y-rad*0.35,rad);
+  // 地球より手前の網と軌道を、地球の上から描き直す
+  net(c0.z,.7,.6,'#4a3aa8');
+  // GPS の軌道：地球の裏側で、地球の円の内側に入る部分は描かない（表示）
+  const ex=c0.x, ey=c0.y-rad*0.35, hid=P=>P.z>c0.z && (P.x-ex)**2+(P.y-ey)**2<rad*rad;
+  ctx.strokeStyle=css('--par'); ctx.lineWidth=2.2; ctx.globalAlpha=.95; ctx.beginPath(); { let st=false;
+    for(let i=0;i<=192;i++){ const t=i/192*2*Math.PI, P=proj(rG*SC*Math.cos(t),hOf(rG),rG*SC*Math.sin(t)); if(hid(P)){ st=false; continue; } st?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y); st=true; } }
+  ctx.stroke(); ctx.globalAlpha=1;
+  // 地上の時計（地球の縁）
+  const pe=proj(rE*SC,hOf(rE),0); dial(pe.x,pe.y,nE,E.c,'地上',css('--hyp'));
+  // 衛星（6 機）
+  let near=null;
+  for(let k=0;k<6;k++){ const t=ang+k/6*2*Math.PI, P=proj(rG*SC*Math.cos(t),hOf(rG),rG*SC*Math.sin(t));
+    if(hid(P)) continue;                                      // 地球の裏側の衛星は隠す
+    ctx.fillStyle=css('--par'); ctx.fillRect(P.x-4,P.y-2,8,4); ctx.fillStyle='#cfe0ff'; ctx.fillRect(P.x-11,P.y-1,6,2); ctx.fillRect(P.x+5,P.y-1,6,2);
+    if(!near||P.z<near.z) near=P; }
+  if(near) dial(near.x,near.y-26,nG,G.c,'GPS',css('--par'));   // 時計はいちばん手前の衛星に付ける
+  // 遠くの時計
+  dial(880,70,T,1,'遠く','#e3e8f1');
+  ctx.fillStyle='#97a1b3'; ctx.font='14px '+css('--f-body'); ctx.fillText('深さは誇張した模型（R = 60²）',16,700);
+}
+function dial(x,y,n,c,label,col){ const rr=16; ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,rr,0,7); ctx.stroke();
+  const th=(n%60)/60*2*Math.PI-Math.PI/2; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(th)*rr*.8,y+Math.sin(th)*rr*.8); ctx.stroke();
+  ctx.fillStyle=col; ctx.font='600 13px '+css('--f-body'); ctx.fillText(label,x+rr+4,y+4); }
+function read(){
+  document.getElementById('r-f').textContent=T.toLocaleString();
+  document.getElementById('r-g').textContent=nG.toLocaleString();
+  document.getElementById('r-e').textContent=nE.toLocaleString();
+  document.getElementById('r-d').textContent=(nG-nE).toLocaleString();
+  const df=T-nE, dg=nG-nE, mx=Math.max(1,df);                       // 棒の長さだけ小数（表示）
+  document.getElementById('b-f').style.width=(df/mx*100)+'%'; document.getElementById('n-f').textContent=df.toLocaleString();
+  document.getElementById('b-g').style.width=(dg/mx*100)+'%'; document.getElementById('n-g').textContent=dg.toLocaleString();
+}
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; if(acc>=30){ acc=0; const k=+document.getElementById('speed').value*40; if(T<407252){ advanceTicks(Math.min(k,407252-T)); } ang+=0.004*+document.getElementById('speed').value; read(); } }
+  draw(); requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('reset').onclick=()=>{ T=0; nE=0; nG=0; read(); };
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; rotX=Math.min(1.45,Math.max(0.2,rotX+(e.clientY-ly)*.01)); lx=e.clientX; ly=e.clientY; });
+read(); requestAnimationFrame(loop);
+window.__run=()=>{ T=0;nE=0;nG=0; advanceTicks(407252); return [T,nG,nE,nG-nE]; };
+</script>
+</body>
+</html>

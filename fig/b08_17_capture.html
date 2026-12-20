@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図17-1　かすめて向きをそろえ、エンジンで円を縮める</title>
+<meta name="claude:search" content="BepiColombo が水星スイングバイで速さの向きをそろえ、電気推進で水星から見た速さを落として水星にとらえられるまでを、整数の組で示す動く図。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図17-1　かすめて向きをそろえ、エンジンで円を縮める</h1>
+    <div class="sub">水星をかすめて u を水星の進む向きにそろえ、その向きに一押し（1/4）。円が縮んで、水星にとらえられる大きさに入る</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="step">次へ</button><label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">一押しの回数</div><div class="v" id="r-n">—</div></div>
+      <div class="cell"><div class="k">|u|²（整数の組）</div><div class="v" id="r-u">—</div></div>
+      <div class="cell"><div class="k">|u|（外部の照合、km/s）</div><div class="v" id="r-k">—</div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>一押しは、軌道に沿う向き（接線）に 1/4 ずつ速さを落とすことにした。電気推進が長い時間をかけて押す分を、一回の押しにまとめた単純化である（観察者側の整理）。かすめて u を接線の向きにそろえてから押すと、押した分だけ円が縮む。</p>
+    <div class="eq">17 回押して、押した合計 17/4 ＝ 4.25（約 7.4 km/s）。|u|² は 1030921/57800 から 3643/462400 まで下がる</div>
+    <p>かすめずに押すと、接線の成分だけが減り、太陽へ向かう向きの成分 |u_r|² ≈ 1.98 が残って、どれだけ押しても目標に届かない。水星をかすめる役目は、エンジンが効く向きに u をそろえることである。</p>
+    <p class="note">図の操作：既定で再生し、かすめる（円の上を回る）→ 押す（円が縮む）をくり返す。各段の |u|² と、そろえた後の接線の成分は bc_seq.py が分子と分母の整数の組で出した列。円と点を描く平方根と km/s への換算（1 = 29.78/17 km/s）だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const DATA={
+ "chain": [
+  {
+   "p": "E",
+   "u2": [
+    6,
+    1
+   ],
+   "ut_in": null,
+   "ut_out": [
+    -9,
+    4
+   ]
+  },
+  {
+   "p": "V",
+   "u2": [
+    13809,
+    578
+   ],
+   "ut_in": [
+    120,
+    289
+   ],
+   "ut_out": [
+    0,
+    1
+   ]
+  },
+  {
+   "p": "V",
+   "u2": [
+    13809,
+    578
+   ],
+   "ut_in": [
+    0,
+    1
+   ],
+   "ut_out": [
+    -3,
+    1
+   ]
+  },
+  {
+   "p": "M",
+   "u2": [
+    1030921,
+    57800
+   ],
+   "ut_in": [
+    1593,
+    400
+   ],
+   "ut_out": null
+  }
+ ],
+ "mercury6": [
+  {
+   "ut_in": [
+    1593,
+    400
+   ],
+   "ut_out": [
+    7,
+    2
+   ],
+   "u2_back": [
+    1030921,
+    57800
+   ],
+   "sun_v2": [
+    54091321,
+    57800
+   ]
+  },
+  {
+   "ut_in": [
+    7,
+    2
+   ],
+   "ut_out": [
+    13,
+    4
+   ],
+   "u2_back": [
+    1030921,
+    57800
+   ],
+   "sun_v2": [
+    53311021,
+    57800
+   ]
+  },
+  {
+   "ut_in": [
+    13,
+    4
+   ],
+   "ut_out": [
+    7,
+    2
+   ],
+   "u2_back": [
+    1030921,
+    57800
+   ],
+   "sun_v2": [
+    54091321,
+    57800
+   ]
+  },
+  {
+   "ut_in": [
+    7,
+    2
+   ],
+   "ut_out": [
+    15,
+    4
+   ],
+   "u2_back": [
+    1030921,
+    57800
+   ],
+   "sun_v2": [
+    54871621,
+    57800
+   ]
+  },
+  {
+   "ut_in": [
+    15,
+    4
+   ],
+   "ut_out": [
+    13,
+    4
+   ],
+   "u2_back": [
+    1030921,
+    57800
+   ],
+   "sun_v2": [
+    53311021,
+    57800
+   ]
+  },
+  {
+   "ut_in": [
+    13,
+    4
+   ],
+   "ut_out": [
+    11,
+    4
+   ],
+   "u2_back": [
+    1030921,
+    57800
+   ],
+   "sun_v2": [
+    51750421,
+    57800
+   ]
+  }
+ ],
+ "capture": [
+  {
+   "u2": [
+    1030921,
+    57800
+   ],
+   "ut_fly": [
+    67,
+    16
+   ]
+  },
+  {
+   "u2": [
+    3654059,
+    231200
+   ],
+   "ut_fly": [
+    127,
+    32
+   ]
+  },
+  {
+   "u2": [
+    6419443,
+    462400
+   ],
+   "ut_fly": [
+    119,
+    32
+   ]
+  },
+  {
+   "u2": [
+    698571,
+    57800
+   ],
+   "ut_fly": [
+    111,
+    32
+   ]
+  },
+  {
+   "u2": [
+    4815493,
+    462400
+   ],
+   "ut_fly": [
+    103,
+    32
+   ]
+  },
+  {
+   "u2": [
+    2050109,
+    231200
+   ],
+   "ut_fly": [
+    95,
+    32
+   ]
+  },
+  {
+   "u2": [
+    3442743,
+    462400
+   ],
+   "ut_fly": [
+    87,
+    32
+   ]
+  },
+  {
+   "u2": [
+    710767,
+    115600
+   ],
+   "ut_fly": [
+    79,
+    32
+   ]
+  },
+  {
+   "u2": [
+    2301193,
+    462400
+   ],
+   "ut_fly": [
+    71,
+    32
+   ]
+  },
+  {
+   "u2": [
+    908559,
+    231200
+   ],
+   "ut_fly": [
+    63,
+    32
+   ]
+  },
+  {
+   "u2": [
+    1390843,
+    462400
+   ],
+   "ut_fly": [
+    55,
+    32
+   ]
+  },
+  {
+   "u2": [
+    31949,
+    14450
+   ],
+   "ut_fly": [
+    47,
+    32
+   ]
+  },
+  {
+   "u2": [
+    711693,
+    462400
+   ],
+   "ut_fly": [
+    39,
+    32
+   ]
+  },
+  {
+   "u2": [
+    229409,
+    231200
+   ],
+   "ut_fly": [
+    31,
+    32
+   ]
+  },
+  {
+   "u2": [
+    263743,
+    462400
+   ],
+   "ut_fly": [
+    3,
+    4
+   ]
+  },
+  {
+   "u2": [
+    119243,
+    462400
+   ],
+   "ut_fly": [
+    1,
+    2
+   ]
+  },
+  {
+   "u2": [
+    32543,
+    462400
+   ],
+   "ut_fly": [
+    1,
+    4
+   ]
+  },
+  {
+   "u2": [
+    3643,
+    462400
+   ],
+   "ut_fly": [
+    0,
+    1
+   ]
+  }
+ ],
+ "w": {
+  "E": 17,
+  "V": 20,
+  "M": 27
+ },
+ "hohmann_uM": [
+  "664/125",
+  "5313/1000"
+ ]
+};
+// ---- 整数の組（分子, 分母）は bc_seq.py の出力そのまま。円の半径と点の位置だけが小数（観察者側の表示） ----
+const fv=a=>a[0]/a[1], fs=a=>a[1]===1?`${a[0]}`:`${a[0]}/${a[1]}`;
+const KM=29.78/17;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const PN={E:'地球',V:'金星',M:'水星'}, PC={E:'--earth',V:'--par',M:'--muted'};
+let t=0,playing=true,stepIdx=0;
+function frame(cx,cy,s,w,p,u2,ut,extra){
+  // 惑星の速さ V（上向き）と、その先の |u| の円
+  const r=Math.sqrt(u2);
+  ctx.strokeStyle=css(PC[p]); ctx.fillStyle=css(PC[p]); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx,cy+6.5*s); ctx.lineTo(cx,cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx-6,cy+12); ctx.lineTo(cx+6,cy+12); ctx.fill();
+  ctx.font='13px '+css('--f-body'); ctx.fillText(`${PN[p]}の速さ V = ${w}（下から続く）`,cx+10,cy+6*s);
+  ctx.strokeStyle=css('--ell'); ctx.lineWidth=1.6; ctx.setLineDash([]); ctx.beginPath(); ctx.arc(cx,cy,r*s,0,7); ctx.stroke();
+  if(extra) extra();
+  const ur=-Math.sqrt(Math.max(0,u2-ut*ut)); const X=cx+ur*s, Y=cy-ut*s;
+  ctx.strokeStyle=css('--hyp'); ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(X,Y); ctx.stroke();
+  ctx.fillStyle=css('--hyp'); ctx.beginPath(); ctx.arc(X,Y,6,0,7); ctx.fill();
+  ctx.fillStyle=css('--ink'); ctx.fillText('u',X-16,Y-8);
+  ctx.fillStyle=css('--muted'); ctx.fillText('← 太陽へ向かう向き',cx-r*s-10,cy+r*s+28); ctx.fillText('↑ 惑星の進む向き',cx+r*s+12,cy-r*s);
+}
+function lerp(a,b,x){return a+(b-a)*x;}
+
+const cap=DATA.capture, first=fv(cap[0].u2);
+function read(){ const e=cap[stepIdx]; document.getElementById('r-n').textContent=`${stepIdx} 回`;
+  document.getElementById('r-u').textContent=fs(e.u2); document.getElementById('r-k').textContent=(Math.sqrt(fv(e.u2))*KM).toFixed(2); }
+function draw(){ ctx.clearRect(0,0,cv.width,cv.height); const e=cap[stepIdx], x=Math.min(1,t);
+  frame(480,330,52,27,'M',fv(e.u2),fv(e.ut_fly),()=>{ ctx.strokeStyle=css('--cone'); ctx.setLineDash([4,4]); ctx.beginPath(); ctx.arc(480,330,Math.sqrt(first)*52,0,7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle=css('--grn'); ctx.beginPath(); ctx.arc(480,330,0.25*52,0,7); ctx.stroke(); ctx.fillStyle=css('--grn'); ctx.fillText('とらえられる大きさ（|u|² ≤ 1/16）',480+16,330+30); }); }
+function loop(){ if(playing){ t+=0.006*+document.getElementById('speed').value; if(t>1.4){ t=0; stepIdx=(stepIdx+1)%cap.length; read(); } } draw(); requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+document.getElementById('step').onclick=()=>{t=0;stepIdx=(stepIdx+1)%cap.length;read();};
+read(); loop(); window.__chk=()=>[cap.length-1,fs(cap[cap.length-1].u2)];
+</script>
+</body></html>

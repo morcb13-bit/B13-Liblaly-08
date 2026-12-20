@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図6-2　光円錐の上の双曲回転と円の回転</title>
+<meta name="claude:search" content="光円錐 x² + z² = y² の上の整数の点（ピタゴラス数）に、同じピタゴラス数で書いた二つの変換を当てる動く図。双曲回転（ローレンツ変換）では点は面 z = 一定で切った双曲線に沿って滑り、円の回転では面 y = 一定で切った円に沿って回る。どちらも円錐を円錐に移し、点は円錐から離れない。図6-1 のミンコフスキー図との対比。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.2rem}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図6-2　光円錐の上の双曲回転と円の回転</h1>
+    <div class="sub">x² + z² = y² の整数の点に、同じピタゴラス数 (4, 3, 5) の二つの変換を当てる</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="mode" class="on">双曲回転（ローレンツ変換）</button>
+      <button id="mode2">円の回転</button>
+      <button id="auto" class="on">交互に</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">いまの変換</div><div class="shape" id="r-m">双曲回転</div></div>
+      <div class="cell"><div class="k">続けた回数</div><div class="v" id="r-n">0</div></div>
+      <div class="cell"><div class="k">変わらない座標</div><div class="v" id="r-f">z</div></div>
+      <div class="cell"><div class="k">円錐に乗ったままの点</div><div class="v" id="r-k">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>光円錐 x² + z² = y²（縦が y）の上に、第1章と同じ整数の点（ピタゴラス数、高さ y ≤ 25、上下の円錐）を打つ。同じピタゴラス数 (4, 3, 5) から、二つの変換を作る。</p>
+    <div class="eq">双曲回転：(4·y′, 4·x′, 4·z′) = (5y − 3x, 5x − 3y, 4z)　　円の回転：(5·x′, 5·z′, 5·y′) = (4x − 3z, 3x + 4z, 5y)</div>
+    <p><b>双曲回転</b>（ローレンツ変換、速さ 3/5）は時間 y と場所 x を混ぜ、z を変えない。点は、円錐を面 z = 一定で切った双曲線（赤）に沿って滑る。一回で、光の線 y = x の向きに 2 倍伸び、y = −x の向きに 2 分の 1 に縮む。</p>
+    <p><b>円の回転</b>は場所 x と z を混ぜ、時間 y を変えない。点は、円錐を面 y = 一定で切った円（青）に沿って回る。</p>
+    <p>どちらの変換でも、すべての点が円錐に乗ったまま動く（K = x² + z² − y² = 0 を整数で確かめている）。円錐を円錐に移す変換には、軸のまわりの円の回転と、軸を傾ける双曲回転の二通りがある。図6-1 の平面で円の回転が光の線を傾けたのは、時間と場所を円の回転で混ぜたからである。円錐の上では、円の回転は時間を混ぜず、時間を混ぜるのは双曲回転だけである。</p>
+    <p class="note">図の操作：既定で双曲回転と円の回転を交互に、それぞれ 3 回まで続けては戻す。ボタンで一方に固定する。ドラッグで立体を回す。変換・合成・円錐に乗ったかの判定は整数（大きな整数）の加算・乗算・比較だけで出している。点を画面に置く割り算と透視の換算、一回ぶんの動きをつなぐ補間だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算（BigInt） ----
+const PTS=[];   // 円錐の上の整数点 (x, z, y)、y = 1〜25、上下
+for(let y=1;y<=25;y++) for(let x=-y;x<=y;x++){ const z2=y*y-x*x; let z=0; while(z*z<z2) z++; if(z*z===z2){ for(const sz of (z?[1,-1]:[1])) for(const sy of [1,-1]) PTS.push([BigInt(x),BigInt(sz*z),BigInt(sy*y)]); } }
+const B=[4n,3n,5n];                                  // (a, b, c)
+// k 回続けた変換：分母 s と、(x, z, y) の s 倍を返す
+function apply(p,k,circle){
+  let [x,z,y]=p, s=1n; const n=k<0?-k:k, sb=k<0?-B[1]:B[1];
+  for(let i=0;i<n;i++){
+    if(!circle){ const ny=B[2]*y-sb*x, nx=B[2]*x-sb*y; x=nx; y=ny; z=B[0]*z; s*=B[0]; }
+    else { const nx=B[0]*x-sb*z, nz=sb*x+B[0]*z; x=nx; z=nz; y=B[2]*y; s*=B[2]; }
+  }
+  return {x,z,y,s};
+}
+function onCone(q){ return q.x*q.x+q.z*q.z===q.y*q.y; }
+// ---- 観察者側の表示 ----
+let rotX=0.42, rotY=-0.55, drag=false, lx=0, ly=0;
+const H=25, SC=12;
+function proj(x,y,z){ let X=x*SC, Y=-y*SC, Z=z*SC;
+  const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rotX)-z1*Math.sin(rotX), z2=Y*Math.sin(rotX)+z1*Math.cos(rotX);
+  const f=900/(900+z2+300); return {x:480+x1*f, y:360+y2*f, z:z2}; }
+let circle=false, auto=true, k=0, dir=1, f=1, kFrom=0, playing=true, acc=0, hold=0;
+function disp(p,kk){ const q=apply(p,kk,circle), s=Number(q.s); return [Number(q.x)/s, Number(q.z)/s, Number(q.y)/s]; }
+function draw(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // 円錐
+  ctx.strokeStyle=css('--cone'); ctx.lineWidth=1; ctx.globalAlpha=.45;
+  for(let i=0;i<24;i++){ const t=i/24*2*Math.PI, a=proj(H*Math.cos(t),H,H*Math.sin(t)), b=proj(-H*Math.cos(t),-H,-H*Math.sin(t)); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+  [H,-H].forEach(y=>{ ctx.beginPath(); for(let i=0;i<=64;i++){ const t=i/64*2*Math.PI, q=proj(H*Math.cos(t),y,H*Math.sin(t)); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke(); });
+  ctx.globalAlpha=1;
+  // 点が滑る道：双曲回転なら z = 一定の双曲線、円の回転なら y = 一定の円
+  const col=circle?css('--ell'):css('--hyp'); ctx.strokeStyle=col; ctx.lineWidth=1.4; ctx.globalAlpha=.55;
+  if(!circle){ for(const z0 of [-20,-12,-5,5,12,20]) for(const sg of [1,-1]){ ctx.beginPath(); let st=false;
+      for(let q=-3;q<=3.001;q+=0.04){ const y=sg*Math.abs(z0)*Math.cosh(q), x=Math.abs(z0)*Math.sinh(q); if(Math.abs(y)>H){st=false;continue;} const P=proj(x,y,z0); st?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y); st=true; } ctx.stroke(); } }
+  else { for(const y0 of [-20,-13,-5,5,13,20]){ ctx.beginPath(); for(let i=0;i<=64;i++){ const t=i/64*2*Math.PI, P=proj(Math.abs(y0)*Math.cos(t),y0,Math.abs(y0)*Math.sin(t)); i?ctx.lineTo(P.x,P.y):ctx.moveTo(P.x,P.y);} ctx.stroke(); } }
+  ctx.globalAlpha=1;
+  // 点
+  const D=[];
+  for(const p of PTS){ const A=disp(p,kFrom), Bq=disp(p,k); let x,z,y;
+    if(!circle){ const ui=A[2]+A[0], vi=A[2]-A[0], uf=Bq[2]+Bq[0], vf=Bq[2]-Bq[0];
+      const lu=(ui*uf>0)?ui*Math.pow(uf/ui,f):ui+(uf-ui)*f, lv=(vi*vf>0)?vi*Math.pow(vf/vi,f):vi+(vf-vi)*f; y=(lu+lv)/2; x=(lu-lv)/2; z=A[1]; }
+    else { const r=Math.hypot(A[0],A[1]), a0=Math.atan2(A[1],A[0]), a1=Math.atan2(Bq[1],Bq[0]); let d=a1-a0; while(d>Math.PI)d-=2*Math.PI; while(d<-Math.PI)d+=2*Math.PI; x=r*Math.cos(a0+d*f); z=r*Math.sin(a0+d*f); y=A[2]; }
+    if(Math.abs(y)>H*1.05) continue; const P=proj(x,y,z); D.push(P); }
+  D.sort((a,b)=>b.z-a.z); ctx.fillStyle=col;
+  for(const P of D){ ctx.beginPath(); ctx.arc(P.x,P.y,3.6,0,7); ctx.fill(); }
+  const v=proj(0,0,0); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(v.x,v.y,4,0,7); ctx.fill();
+}
+function read(){
+  document.getElementById('r-m').textContent=circle?'円の回転':'双曲回転';
+  document.getElementById('r-m').style.color=circle?css('--ell'):css('--hyp');
+  document.getElementById('r-n').textContent=k;
+  document.getElementById('r-f').textContent=circle?'y（時間）':'z';
+  let on=0; for(const p of PTS) if(onCone(apply(p,k,circle))) on++;
+  document.getElementById('r-k').textContent=`${on} / ${PTS.length}`;
+}
+function go(nk){ kFrom=k; k=nk; f=0; read(); }
+function setMode(c){ circle=c; k=0; kFrom=0; f=1; dir=1; hold=0;
+  document.getElementById('mode').classList.toggle('on',!c); document.getElementById('mode2').classList.toggle('on',c); read(); draw(); }
+function advance(){ if(f<1) return; if(++hold<12) return; hold=0;
+  if(k>=3) dir=-1;
+  if(k<=0&&dir<0){ dir=1; if(auto){ setMode(!circle); return; } }
+  go(k+dir); }
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(f<1){ f=Math.min(1,f+dt/1000*(+document.getElementById('speed').value/5)); draw(); }
+  else if(playing){ acc+=dt; if(acc>=60){ acc=0; advance(); } }
+  requestAnimationFrame(loop); }
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('mode').onclick=()=>{ auto=false; document.getElementById('auto').classList.remove('on'); setMode(false); };
+document.getElementById('mode2').onclick=()=>{ auto=false; document.getElementById('auto').classList.remove('on'); setMode(true); };
+document.getElementById('auto').onclick=e=>{ auto=!auto; e.target.classList.toggle('on',auto); };
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; rotX+=(e.clientY-ly)*.01; lx=e.clientX; ly=e.clientY; draw(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+setMode(false); requestAnimationFrame(loop);
+window.__chk=()=>{ const r=[]; for(const c of [false,true]) for(let kk=-3;kk<=3;kk++){ let on=0, fixed=0; for(const p of PTS){ const q=apply(p,kk,c); if(onCone(q)) on++; if(c? q.y===q.s*p[2] : q.z===q.s*p[1]) fixed++; } r.push([c,kk,on,fixed,PTS.length]); } return r; };
+</script>
+</body>
+</html>

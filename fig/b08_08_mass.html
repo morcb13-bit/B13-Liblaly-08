@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図8-1　質量は空間からは見えない深さ</title>
+<meta name="claude:search" content="縦にエネルギー E、横に空間の運動量 (px, pz) をとった立体の動く図。質量 m の粒子は光円錐の内側の深さ m の双曲面 E² − px² − pz² = m² の整数点に乗り、光は光円錐の上に乗る。視点を横から空間の向き（E の軸に沿った正面）へ回すと、同じ運動量で深さの違う点が一点に重なり、質量の深さが見えなくなる。ローレンツ変換で点を動かしても深さは変わらない。E = mc² を整数で描く。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図8-1　質量は空間からは見えない深さ</h1>
+    <div class="sub">E² − pₓ² − p_z² = m²　の整数点（|pₓ|, |p_z| ≤ 24、E ≤ 30）を、深さ m = 0, 5, 9, 16 ごとに置く</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="side">横から</button>
+      <button id="front">空間から（E の軸に沿って）</button>
+      <button id="boost">速さ 3/5 で動かす</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+    </div>
+    <div class="key">
+      <span style="--c:var(--par)">深さ 0（光）</span><span style="--c:var(--ell)">深さ 5</span><span style="--c:var(--grn)">深さ 9</span><span style="--c:var(--hyp)">深さ 16</span>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">見ている向き</div><div class="shape" id="r-v">横から</div></div>
+      <div class="cell"><div class="k">運動量 (12, 0) に並ぶ点 (E, m)</div><div class="v" id="r-c">—</div></div>
+      <div class="cell"><div class="k">止まっている点 (0, 0) の E</div><div class="v" id="r-r">—</div></div>
+      <div class="cell"><div class="k">動かしても深さが変わらない点</div><div class="v" id="r-k">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>縦にエネルギー E、横の二本に空間の運動量 pₓ、p_z をとる。光（深さ 0）は光円錐 E² = pₓ² + p_z² の上に乗り、質量 m の粒子は光円錐の内側、深さ m の双曲面 E² − pₓ² − p_z² = m² の上に乗る。点はどれも、この式を整数でちょうど満たす格子点である。</p>
+    <div class="eq">止まっている粒子（pₓ = p_z = 0）：E = m　　光の速さを 1 とした E = mc²</div>
+    <p>深さ m は、光円錐の軸の向き、つまりこの 3 次元の空間と垂直な向きにある。視点を横から回して、E の軸に沿って空間の側から見ると、奥行き E が見えなくなる。運動量 (12, 0) の上に縦に並んでいた深さ 0・5・9・16 の 4 点（E = 12, 13, 15, 20）は、一点に重なる。止まっている粒子（深さ 5, 9, 16）は、すべて中心の一点に重なる。空間から見えるのは運動量だけで、深さ（質量）は捉えられない。</p>
+    <p>「速さ 3/5 で動かす」では、第6章のピタゴラス数 (4, 3, 5) の変換 (4E′, 4pₓ′, 4p_z′) = (5E − 3pₓ, 5pₓ − 3E, 4p_z) を当てる。点は自分の双曲面に沿って滑り、深さは一つも変わらない。止まっていた粒子も動き出すが、乗っている双曲面は同じである。</p>
+    <p class="note">図の操作：既定で、横から → 空間から → 横から → 動かす → 戻す、をくり返す。ボタンで視点を止める。ドラッグで回す。点の選び方、深さの判定、変換で深さが保たれるかの確かめは整数の加算・乗算・比較だけで出している。双曲面と光円錐の線、透視と視点の回転、動きの補間だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算 ----
+const MS=[0,5,9,16], COL=['--par','--ell','--grn','--hyp'], P=24, EMAX=30;
+const PTS=[];
+for(let k=0;k<MS.length;k++){ const m=MS[k];
+  for(let px=-P;px<=P;px++) for(let pz=-P;pz<=P;pz++){ const e2=m*m+px*px+pz*pz; let E=0; while((E+1)*(E+1)<=e2) E++;
+    if(E*E===e2 && E>0 && E<=EMAX) PTS.push({px,pz,E,m,k}); } }
+function boosted(p){ return {E:5*p.E-3*p.px, px:5*p.px-3*p.E, pz:4*p.pz}; }        // 4 倍した値
+let kept=0; for(const p of PTS){ const q=boosted(p); if(q.E*q.E-q.px*q.px-q.pz*q.pz===16*p.m*p.m) kept++; }
+const col12=PTS.filter(p=>p.px===12&&p.pz===0).map(p=>`(${p.E}, ${p.m})`).join(' ');
+const rest=PTS.filter(p=>p.px===0&&p.pz===0).map(p=>p.E).join(', ');
+// ---- 観察者側の表示 ----
+let rotY=-0.6, drag=false, lx=0, view=0, lock=null, bst=0, playing=true, t0=performance.now();
+const SC=11, YOFF=-13;
+function proj(px,E,pz,rx){ let X=px*SC, Y=-(E+YOFF)*SC, Z=pz*SC;
+  const x1=X*Math.cos(rotY)+Z*Math.sin(rotY), z1=-X*Math.sin(rotY)+Z*Math.cos(rotY);
+  const y2=Y*Math.cos(rx)-z1*Math.sin(rx), z2=Y*Math.sin(rx)+z1*Math.cos(rx);
+  return {x:480+x1, y:360+y2, z:z2}; }       // 平行に投げる（正面から見ても形が歪まない）
+function draw(){
+  const rx=0.18+view*(Math.PI/2-0.18);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // 光円錐（E ≤ 30）
+  ctx.strokeStyle=css('--cone'); ctx.lineWidth=1; ctx.globalAlpha=.4;
+  for(let i=0;i<24;i++){ const t=i/24*2*Math.PI, a=proj(EMAX*Math.cos(t),EMAX,EMAX*Math.sin(t),rx), b=proj(0,0,0,rx); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+  ctx.beginPath(); for(let i=0;i<=64;i++){ const t=i/64*2*Math.PI, q=proj(EMAX*Math.cos(t),EMAX,EMAX*Math.sin(t),rx); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke();
+  // 双曲面（深さ m の母線ふうに、断面の双曲線を 8 本ずつ）
+  for(let k=1;k<MS.length;k++){ const m=MS[k]; ctx.strokeStyle=css(COL[k]); ctx.globalAlpha=.28;
+    for(let j=0;j<8;j++){ const th=j/8*Math.PI; ctx.beginPath(); let st=false;
+      for(let q=-2.5;q<=2.5;q+=0.05){ const E=m*Math.cosh(q), r=m*Math.sinh(q); if(E>EMAX){ st=false; continue; } const P2=proj(r*Math.cos(th),E,r*Math.sin(th),rx); st?ctx.lineTo(P2.x,P2.y):ctx.moveTo(P2.x,P2.y); st=true; } ctx.stroke(); }
+    ctx.beginPath(); for(let i=0;i<=48;i++){ const t=i/48*2*Math.PI, q=proj(0,m,0,rx); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);} ctx.stroke(); }
+  ctx.globalAlpha=1;
+  // 点（動かすときは双曲面に沿って補間）
+  const s=bst, ch=Math.cosh(s*Math.log(2)), sh=Math.sinh(s*Math.log(2));     // 速さ 3/5 は伸び縮み 2 倍（表示）
+  const D=[];
+  for(const p of PTS){ const E=ch*p.E-sh*p.px, px=ch*p.px-sh*p.E; if(E>EMAX+0.5) continue;
+    const q=proj(px,E,p.pz,rx); D.push({q,p}); }
+  D.sort((a,b)=>b.q.z-a.q.z);
+  for(const {q,p} of D){ const hot=(p.px===12&&p.pz===0)||(p.px===0&&p.pz===0);
+    ctx.fillStyle=css(COL[p.k]); ctx.globalAlpha=hot?1:.75; ctx.beginPath(); ctx.arc(q.x,q.y,hot?6.5:3.6,0,7); ctx.fill();
+    if(hot){ ctx.strokeStyle=css('--ink'); ctx.lineWidth=1; ctx.stroke(); } }
+  ctx.globalAlpha=1;
+  // 縦の並び（運動量 (12, 0) と (0, 0)）
+  if(s===0){ ctx.strokeStyle=css('--ink'); ctx.globalAlpha=.5; ctx.setLineDash([4,4]);
+    for(const [px,pz] of [[12,0],[0,0]]){ const a=proj(px,0,pz,rx), b=proj(px,EMAX,pz,rx); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.globalAlpha=1; }
+  const v=proj(0,0,0,rx); ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(v.x,v.y,4,0,7); ctx.fill();
+  ctx.font='16px '+css('--f-body'); ctx.fillStyle=css('--muted');
+  const ea=proj(0,EMAX,0,rx); if(view<0.9) ctx.fillText('E（エネルギー）',ea.x+8,ea.y-6);
+  document.getElementById('r-v').textContent= s>0? '動かしている' : (view<0.05?'横から':(view>0.95?'空間から（深さが見えない）':'回している'));
+}
+document.getElementById('r-c').textContent=col12;
+document.getElementById('r-r').textContent=rest+'（= 深さ m）';
+document.getElementById('r-k').textContent=`${kept} / ${PTS.length}`;
+// 既定の流れ：横 → 空間から → 横 → 動かす → 戻す（14 秒で一回り）
+function loop(t){
+  if(playing){ const T=((t-t0)/1000)*(+document.getElementById('speed').value/5)%14;
+    if(T<2){ view=0; bst=0; } else if(T<4){ view=(T-2)/2; bst=0; } else if(T<6.5){ view=1; bst=0; } else if(T<8.5){ view=1-(T-6.5)/2; bst=0; }
+    else if(T<10.5){ view=0; bst=(T-8.5)/2; } else if(T<12){ view=0; bst=1; } else { view=0; bst=1-(T-12)/2; } }
+  else if(lock!==null){ view+=(lock.v-view)*0.08; bst+=(lock.b-bst)*0.08; }
+  draw(); requestAnimationFrame(loop);
+}
+const stop=()=>{ playing=false; document.getElementById('play').textContent='再生'; };
+document.getElementById('play').onclick=e=>{ playing=!playing; lock=null; e.target.textContent=playing?'止める':'再生'; t0=performance.now(); };
+document.getElementById('side').onclick=()=>{ stop(); lock={v:0,b:0}; };
+document.getElementById('front').onclick=()=>{ stop(); lock={v:1,b:0}; };
+document.getElementById('boost').onclick=()=>{ stop(); lock={v:0,b:(lock&&lock.b>0.5)?0:1}; };
+cv.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;});
+addEventListener('pointerup',()=>drag=false);
+addEventListener('pointermove',e=>{ if(!drag)return; rotY+=(e.clientX-lx)*.01; lx=e.clientX; });
+requestAnimationFrame(loop);
+window.__chk=()=>({n:PTS.length, kept, col12, rest, byM:MS.map(m=>PTS.filter(p=>p.m===m).length)});
+</script>
+</body>
+</html>

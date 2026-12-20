@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図10-1　近点が回っていく道 ── 閉じない花びら</title>
+<meta name="claude:search" content="整数で書いた楕円の上を一周歩くたびに、切る面を光円錐の軸のまわりにピタゴラス数の回転で少しずつ回し、近点の向きがずれていく道を重ねる動く図。ピタゴラス数の回転では近点は何周しても元の向きに戻らず、花びらの形が閉じずに増えていく。直角の回転を選ぶと 4 周で閉じる。水星の近日点移動を整数で描く。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:1/1;display:block;max-width:720px;margin:0 auto}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+button.mono{font-family:var(--f-mono)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図10-1　近点が回っていく道 ── 閉じない花びら</h1>
+    <div class="sub">144(x² + y²) = (8·18 − 6x)² の楕円を一周歩くたびに、(c·x′, c·y′) = (a·x − b·y, b·x + a·y) で回す</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="760" height="760"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="clear">はじめから</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="6"></label>
+    </div>
+    <div class="ctrl" id="pre"></div>
+    <div class="read">
+      <div class="cell"><div class="k">周の数 k</div><div class="v" id="r-k">0</div></div>
+      <div class="cell"><div class="k">近点の向き (a + b·i)ᵏ の虚部</div><div class="v" id="r-im">0</div></div>
+      <div class="cell"><div class="k">元の向きに戻ったか</div><div class="shape" id="r-back">—</div></div>
+      <div class="cell"><div class="k">近点の距離² = 64·c²ᵏ か</div><div class="v" id="r-d">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>中心（黒い点）のまわりの道は、第3章の図3-1 と同じ整数の楕円（a = 6、近点 8、遠点 24）で、一周 84 歩で近点に戻る。一周ごとに、切る面を光円錐の軸のまわりにピタゴラス数 (a, b, c) の回転で少しだけ回す。回転は第6章の図6-2 の円の回転で、時間を変えずに円錐を円錐に移す。回した面の切り口も同じ形の楕円で、近点の向きだけが回る。</p>
+    <div class="eq">k 周したあとの近点の向き ＝ (a + b·i)ᵏ　　近点の距離² ＝ 64·c²ᵏ（変わらない）</div>
+    <p>ピタゴラス数の回転では、(a + b·i)ᵏ の虚部が何周しても 0 にならず、近点は元の向きにも逆の向きにも戻らない。花びらの形は閉じずに、少しずつずれながら増えていく。「直角 (0, 1, 1)」を選ぶと、4 周で元の向きに戻って閉じる。</p>
+    <p>この図のずれは誇張してある。水星では一周あたり 0.1035 秒角で、100 年で約 43 秒角しか回らない（外部の照合）。</p>
+    <p class="note">図の操作：既定で回転を替えながら花びらを重ねる。ボタンでピタゴラス数を選ぶ。道の歩き方、近点の向きの虚部、戻ったかどうか、近点の距離の判定は整数（大きな整数）の加算・乗算・比較だけで出している。回した点を画面に置く角度の換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算（図3-1 と同じ歩くオートマトン、a = 6） ----
+const Q=8, A6=6;
+const SQ=[0]; for(let n=1;n<2000;n++) SQ.push(SQ[n-1]+n+n-1);
+const sq=v=>SQ[v<0?-v:v];
+const U=x=>Q*(12+A6)-A6*x, F=(x,y)=>144*(sq(x)+sq(y))-sq(U(x));
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(){ let x=Q,y=0; const p=[[x,y]];
+  for(let it=0;it<1000;it++){ const u=U(x), gx=288*x+2*A6*u, gy=288*y, tx=-gy, ty=gx; let best=null;
+    for(const [dx,dy] of N8){ if(dx*tx+dy*ty<=0) continue; const nx=x+dx, ny=y+dy; if(U(nx)<0) continue;
+      const f=F(nx,ny), s=f<0?-f:f, key=[s,-dx,dy<0?-dy:dy];
+      if(!best || key[0]<best[0][0] || (key[0]===best[0][0] && (key[1]<best[0][1] || (key[1]===best[0][1] && key[2]<best[0][2])))) best=[key,nx,ny]; }
+    x=best[1]; y=best[2]; p.push([x,y]); if(x===Q&&y===0) break; }
+  return p; }
+const ORB=walk();
+const PRE=[[24n,7n,25n],[12n,5n,13n],[99n,20n,101n],[4n,3n,5n],[0n,1n,1n]];
+let R=PRE[0];
+// k 周目の近点の向き (a + b·i)^k と c^k
+function power(k){ let x=1n,y=0n,c=1n; for(let i=0;i<k;i++){ const nx=x*R[0]-y*R[1], ny=x*R[1]+y*R[0]; x=nx; y=ny; c*=R[2]; } return [x,y,c]; }
+// ---- 観察者側の表示 ----
+const W=760, O=W/2, S=14.5;
+let lap=0, step=0, playing=true, acc=0, hold=0, idx=0;
+function ang(k){ return k*Math.atan2(Number(R[1]),Number(R[0])); }
+function rot(x,y,t){ return [x*Math.cos(t)-y*Math.sin(t), x*Math.sin(t)+y*Math.cos(t)]; }
+const px=x=>O+x*S, py=y=>W/2-y*S;
+function draw(){
+  ctx.clearRect(0,0,W,W);
+  // これまでの周
+  for(let k=0;k<lap;k++){ const t=ang(k); ctx.strokeStyle=css('--ell'); ctx.globalAlpha=.15+.5*Math.pow((k+1)/Math.max(1,lap),2); ctx.lineWidth=1.4;
+    ctx.beginPath(); ORB.forEach(([x,y],i)=>{ const [X,Y]=rot(x,y,t); i?ctx.lineTo(px(X),py(Y)):ctx.moveTo(px(X),py(Y)); }); ctx.stroke();
+    const [X,Y]=rot(Q,0,t); ctx.fillStyle=css('--par'); ctx.globalAlpha=.8; ctx.beginPath(); ctx.arc(px(X),py(Y),3.5,0,7); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // いまの周
+  const t=ang(lap); ctx.strokeStyle=css('--ell'); ctx.lineWidth=3; ctx.beginPath();
+  for(let i=0;i<=step;i++){ const [X,Y]=rot(ORB[i][0],ORB[i][1],t); i?ctx.lineTo(px(X),py(Y)):ctx.moveTo(px(X),py(Y)); } ctx.stroke();
+  const [bx,by]=rot(ORB[step][0],ORB[step][1],t); ctx.fillStyle=css('--ell'); ctx.beginPath(); ctx.arc(px(bx),py(by),7,0,7); ctx.fill();
+  // 最初の近点の向き
+  ctx.strokeStyle=css('--muted'); ctx.setLineDash([5,5]); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px(0),py(0)); ctx.lineTo(px(30),py(0)); ctx.stroke(); ctx.setLineDash([]);
+  const [qx,qy]=rot(Q,0,t); ctx.fillStyle=css('--par'); ctx.beginPath(); ctx.arc(px(qx),py(qy),6,0,7); ctx.fill();
+  ctx.fillStyle=css('--ink'); ctx.beginPath(); ctx.arc(px(0),py(0),6,0,7); ctx.fill();
+  ctx.font='16px '+css('--f-body'); ctx.fillStyle=css('--muted'); ctx.fillText('はじめの近点の向き',px(9),py(0)-8);
+}
+function read(){
+  const [x,y,c]=power(lap);
+  const s=y.toString(); document.getElementById('r-im').textContent=s.length>24?s.slice(0,10)+'…（'+s.length+' 桁）':s;
+  let back='—'; if(lap>0){ back = (y===0n && x>0n)?'戻った（閉じる）':(y===0n?'逆向き':'戻らない'); }
+  const rb=document.getElementById('r-back'); rb.textContent=back; rb.style.color=back.startsWith('戻った')?css('--hyp'):css('--ell');
+  const d=(8n*x)*(8n*x)+(8n*y)*(8n*y); document.getElementById('r-d').textContent= d===64n*c*c ? '成り立つ' : '成り立たない';
+  document.getElementById('r-k').textContent=lap;
+}
+function reset(){ lap=0; step=0; hold=0; read(); draw(); }
+function advance(){ const n=ORB.length-1;
+  if(step<n){ step=Math.min(n,step+2); return; }
+  const [x,y]=power(lap+1); const closed=(y===0n&&x>0n);
+  if(lap>=23 || (R[0]===0n && closed)){ if(++hold>30){ idx=(idx+1)%PRE.length; select(idx); } return; }
+  lap++; step=0; read(); }
+function select(i){ idx=i; R=PRE[i]; document.querySelectorAll('#pre button').forEach((z,m)=>z.classList.toggle('on',m===i)); reset(); }
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; if(acc>=Math.max(8,60-6*+document.getElementById('speed').value)){ acc=0; advance(); draw(); } }
+  requestAnimationFrame(loop); }
+const pre=document.getElementById('pre');
+pre.innerHTML='<span style="font-size:.85rem;color:var(--muted)">一周ごとの回転：</span>'+PRE.map((P,i)=>`<button class="mono${i?'':' on'}">${P[0]===0n?'直角 (0, 1, 1)':'('+P.join(', ')+')'}</button>`).join('');
+pre.querySelectorAll('button').forEach((bt,i)=>bt.onclick=()=>select(i));
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+document.getElementById('clear').onclick=reset;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+select(0); requestAnimationFrame(loop);
+window.__chk=()=>{ const out=[]; for(const P of PRE){ R=P; let first=null; for(let k=1;k<=200;k++){ const [x,y]=power(k); if(y===0n){ first=k; break; } } out.push([String(P),first]); } R=PRE[idx]; return {steps:ORB.length-1, out}; };
+</script>
+</body>
+</html>

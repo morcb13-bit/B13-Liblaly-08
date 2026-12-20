@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図7-1　二人の時計は一刻みずつ進む ── 双子の旅</title>
+<meta name="claude:search" content="ミンコフスキー図の上に、家に居続ける時計の道と、ピタゴラス数 (a, b, c) の速さ b/c で行って戻る時計の道を描き、二人の時計が一刻みごとに打つ点を並べる動く図。家の時計が 2c 刻むあいだに旅の時計は 2a 刻む。旅の時計の刻みは原点を中心とする双曲線 t² − x² = j² の上に乗る。光の往復では刻みが 0。双子のパラドックスを整数で描く。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/5;display:block;max-width:600px;margin:0 auto}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+button.mono{font-family:var(--f-mono)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.1rem;font-variant-numeric:tabular-nums}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図7-1　二人の時計は一刻みずつ進む ── 双子の旅</h1>
+    <div class="sub">脚 (a, b, c)：家の時計が c 刻むあいだに場所が b 進み、旅の時計は a 刻む（a² + b² = c²）</div>
+  </header>
+
+  <div class="stage">
+    <canvas id="cv" width="640" height="800"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label>
+    </div>
+    <div class="ctrl" id="pre"></div>
+    <div class="read">
+      <div class="cell"><div class="k">家の時計（灰の点）</div><div class="v" id="r-h">0</div></div>
+      <div class="cell"><div class="k">旅の時計（青の点）</div><div class="v" id="r-t">0</div></div>
+      <div class="cell"><div class="k">帰ったときの刻み数（家 / 旅）</div><div class="v" id="r-e">—</div></div>
+    </div>
+  </div>
+
+  <section class="desc">
+    <p>縦が時間 t、横が場所 x。家に居続ける時計は縦の線の上を進み、旅の時計は速さ b/c で行って、同じ速さで戻ってくる。どちらの時計も、自分の道の上で一刻みごとに点を打つ。</p>
+    <div class="eq">行きの終わりの出来事 (c, b) を旅の側から見る：(a·t′, a·x′) = (c·c − b·b, c·b − b·c) = (a², 0)　→　t′ = a</div>
+    <p>家の時計が 2c 刻むあいだに、旅の時計は 2a 刻む。速さ 4/5 なら 10 と 6。旅の時計が遅れているのではない。どちらの時計も一刻みずつ進んでいて、旅の道のほうが刻み数の少ない道になっている。家に居続けるまっすぐな道が、いちばん多く刻む。</p>
+    <p>行きの j 番目の刻みは、出発点を中心とする双曲線 t² − x² = j² の上に乗る（薄い線）。帰りの刻みは、帰り着く点を中心とする双曲線の上に乗る。双曲線は第6章で、ローレンツ変換が出来事を滑らせた道である。</p>
+    <p>「光の往復」を選ぶと、旅の道は光の線 t = ±x になる。光の道では t² − x² = 0 で、家の時計が何刻んでも、光の時計は一刻みも打たない。</p>
+    <p class="note">図の操作：既定で速さを替えながら、出発から帰着までを流す。ボタンで速さを選ぶ。刻み数と、刻みを打つ時点の判定（j·c ≤ T·a）は整数の比較だけで出している。点を画面に置く割り算と双曲線の線だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// ---- 整数だけの計算 ----
+const PRE=[[3,4,5],[5,12,13],[8,15,17],[20,21,29],[0,5,5]];   // 最後は光の往復
+let L=PRE[0];
+// 家の時刻 T（0〜2c、1/16 刻みで流す：T16 は 16 倍した整数）での、旅の時計の刻み数
+function travTicks(T16){ const [a,b,c]=L; const c16=16*c;
+  if(a===0) return 0;
+  if(T16<=c16){ let j=0; while(16*(j+1)*c<=T16*a) j++; return j; }        // 行き：j·c ≤ T·a
+  let j=0; while(16*(j+1)*c<=(T16-c16)*a) j++; return a+j; }             // 帰り
+// ---- 観察者側の表示 ----
+const W=640, Hh=800;
+let T16=0, playing=true, acc=0, hold=0, idx=0;
+function frame(){ const [a,b,c]=L; const S=Math.min((Hh-80)/(2*c),(W-120)/(Math.abs(b)+2)); return {S, ox:110, oy:Hh-40}; }
+function draw(){
+  const [a,b,c]=L, {S,ox,oy}=frame(); const px=x=>ox+x*S, py=t=>oy-t*S;
+  ctx.clearRect(0,0,W,Hh);
+  // 光の線（出発点と帰着点から）
+  ctx.strokeStyle=css('--par'); ctx.globalAlpha=.5; ctx.lineWidth=1.5; ctx.setLineDash([6,6]);
+  ctx.beginPath(); ctx.moveTo(px(0),py(0)); ctx.lineTo(px(c),py(c)); ctx.moveTo(px(0),py(2*c)); ctx.lineTo(px(c),py(c)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+  // 双曲線 t² − x² = j²（行き：原点中心、帰り：(2c, 0) 中心）
+  if(a>0){ ctx.strokeStyle=css('--cone'); ctx.globalAlpha=.35; ctx.lineWidth=1;
+    for(let j=1;j<=a;j++){ for(const sg of [1,-1]){ ctx.beginPath(); let st=false;
+      for(let q=0;q<=3;q+=0.03){ const t=j*Math.cosh(q), x=j*Math.sinh(q); if(t>c+0.01||x>Math.abs(b)+1) break; const T=sg>0?t:2*c-t; st?ctx.lineTo(px(x),py(T)):ctx.moveTo(px(x),py(T)); st=true; } ctx.stroke(); } }
+    ctx.globalAlpha=1; }
+  // 道
+  ctx.strokeStyle=css('--muted'); ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(px(0),py(0)); ctx.lineTo(px(0),py(2*c)); ctx.stroke();
+  ctx.strokeStyle=a?css('--ell'):css('--par'); ctx.beginPath(); ctx.moveTo(px(0),py(0)); ctx.lineTo(px(Math.abs(b)),py(c)); ctx.lineTo(px(0),py(2*c)); ctx.stroke();
+  // 家の刻み
+  const h=Math.floor(T16/16);
+  ctx.fillStyle=css('--muted'); for(let i=0;i<=h&&i<=2*c;i++){ ctx.beginPath(); ctx.arc(px(0),py(i),4,0,7); ctx.fill(); }
+  // 旅の刻み
+  const n=travTicks(T16); ctx.fillStyle=css('--ell');
+  for(let j=0;j<=n;j++){ let t,x; if(j<=a){ t=c*j/a; x=Math.abs(b)*j/a; } else { const k=j-a; t=c+c*k/a; x=Math.abs(b)-Math.abs(b)*k/a; }
+    if(a===0){ t=0; x=0; } ctx.beginPath(); ctx.arc(px(x),py(t),6,0,7); ctx.fill(); }
+  // いまの位置
+  const T=T16/16, tx=T<=c? Math.abs(b)*T/c : Math.abs(b)*(2*c-T)/c;
+  ctx.strokeStyle=css('--ink'); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(px(tx),py(T),9,0,7); ctx.stroke(); ctx.beginPath(); ctx.arc(px(0),py(T),9,0,7); ctx.stroke();
+  ctx.fillStyle=css('--muted'); ctx.font='16px '+css('--f-body'); ctx.fillText('家',px(0)-30,py(0)+4); ctx.fillText('t',px(0)-30,26); ctx.fillText('x',W-24,py(0)+4);
+  ctx.strokeStyle=css('--line'); ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(px(0),py(0)); ctx.lineTo(W,py(0)); ctx.stroke();
+  document.getElementById('r-h').textContent=Math.min(h,2*c);
+  document.getElementById('r-t').textContent=n;
+  document.getElementById('r-e').textContent=`${2*c} / ${2*a}`;
+}
+function select(i){ idx=i; L=PRE[i]; T16=0; hold=0; document.querySelectorAll('#pre button').forEach((z,m)=>z.classList.toggle('on',m===i)); draw(); }
+let last=performance.now();
+function loop(t){ const dt=t-last; last=t;
+  if(playing){ acc+=dt; const per=40; if(acc>=per){ acc=0; const c=L[2];
+    if(T16<32*c){ T16=Math.min(32*c,T16+Math.max(1,Math.round(+document.getElementById('speed').value*c/40))); draw(); }
+    else if(++hold>40) select((idx+1)%PRE.length); } }
+  requestAnimationFrame(loop); }
+const pre=document.getElementById('pre');
+pre.innerHTML='<span style="font-size:.85rem;color:var(--muted)">旅の速さ：</span>'+PRE.map((P,i)=>`<button class="mono${i?'':' on'}">${P[0]?P[1]+'/'+P[2]:'光の往復'}</button>`).join('');
+pre.querySelectorAll('button').forEach((bt,i)=>bt.onclick=()=>select(i));
+document.getElementById('play').onclick=e=>{playing=!playing; e.target.textContent=playing?'止める':'再生';};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+select(0); requestAnimationFrame(loop);
+window.__end=()=>PRE.map((P,i)=>{ L=P; return [2*P[2], travTicks(32*P[2])]; });
+</script>
+</body>
+</html>
