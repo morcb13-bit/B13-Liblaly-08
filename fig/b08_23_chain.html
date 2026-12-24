@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図23-2　水素 4 個がヘリウム 1 個になる</title>
+<meta name="claude:search" content="太陽の中の pp 連鎖の立体の動く図。六つの陽子から重陽子二つ、ヘリウム3 二つを経て、ヘリウム4 一つと陽子二つになる。u が d に裏返るのは最初の段の 2 回だけ。右の柱に、反応の前後で減った質量が 1 段ごとに積まれ、合計は水素 4 個ぶんの 10 万分の 712（26.73 MeV）になる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.gl{position:relative;width:100%;aspect-ratio:4/3;background:#04060d;border-radius:4px;overflow:hidden}
+.gl canvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+#bar{flex:1 1 220px;width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px"><h1>図23-2　水素 4 個がヘリウム 1 個になる</h1><div class="sub">pp 連鎖：d → ³He → ⁴He　　減った質量を 1 段ごとに積む</div></header>
+  <div class="stage">
+    <div class="gl"><canvas id="cv" width="1440" height="1080"></canvas><canvas id="ov" width="960" height="720"></canvas></div>
+    <div class="ctrl"><button id="play">止める</button><button data-t="0">重陽子</button><button data-t="6.5">ヘリウム3</button><button data-t="12.5">ヘリウム4</button><label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label></div>
+    <div class="ctrl"><input id="bar" type="range" min="0" max="1000" value="0" aria-label="場面の位置"></div>
+    <div class="read"><div class="cell"><div class="k">いまの段</div><div class="v" id="r1">—</div></div><div class="cell"><div class="k">裏返しの回数（合わせて）</div><div class="v" id="r2">—</div></div><div class="cell"><div class="k">減った質量（10⁻⁹ u）</div><div class="v" id="r3">—</div></div><div class="cell"><div class="k">出ていったエネルギー</div><div class="v" id="r4">—</div></div></div>
+  </div>
+  <section class="desc">
+    <p>赤い球が陽子（u が二つ、d が一つ）、青い球が中性子（u が一つ、d が二つ）である。中の三つの小さなギャスケットがクオークで、明るい色が u、暗い色が d を表す。</p>
+    <p>上と下で同じことが起きる。二つの陽子が触れ、片方の u が d に裏返って重陽子になり、三つ目の陽子がつながってヘリウム3 になる。最後にヘリウム3 どうしが出会い、陽子二つと中性子二つのヘリウム4 が残って、余った陽子二つが出ていく。使った陽子は差し引き 4 個である。</p>
+    <p>右の柱は、反応の前と後の質量の差（残渣）を、1 段ごとに積んだものである。減った質量は光・ニュートリノ・動きになって出ていく。いちばん大きいのは、最後にヘリウム4 が閉じる段である。</p>
+    <p class="note">図の操作：ボタンで段へ飛ぶ。帯を動かすと、好きなところで止めて見られる。ドラッグで回せる。質量の差は 10⁻⁹ u を 1 とした整数の足し引きで出している（nf_test.py と同じ値）。粒の大きさ、間隔、動きの速さは見やすさのための描き方で、実際に待つ時間は段ごとに大きく違う。</p>
+  </section>
+</div>
+<script>
+// ---- 描く道具（観察者側の表示。小数はここだけ）----
+const cv=document.getElementById('cv'),ov=document.getElementById('ov'),X=ov.getContext('2d');
+const gl=cv.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});
+if(!gl){X.fillStyle='#fff';X.font='20px sans-serif';X.fillText('この図の表示には WebGL が要ります',40,60);}
+const W=960,H=720;
+function prog(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o);}gl.linkProgram(p);return p;}
+const PT=prog(`attribute vec3 p,n,c,b;attribute vec2 a;uniform mat4 M;varying vec3 vn,vc,vb,vp;varying vec2 va;void main(){vn=n;vc=c;vb=b;va=a;vp=p;gl_Position=M*vec4(p,1.);}`,
+`precision highp float;varying vec3 vn,vc,vb,vp;varying vec2 va;uniform vec3 E;uniform vec3 L;
+void main(){vec3 n=normalize(vn),v=normalize(E-vp);if(dot(n,v)<0.)n=-n;vec3 l=normalize(L);float d=max(dot(n,l),0.)*.75+max(dot(n,normalize(vec3(-.6,.2,.7))),0.)*.25;
+float s=pow(max(dot(n,normalize(l+v)),0.),42.);float e=min(vb.x,min(vb.y,vb.z));float ed=1.-smoothstep(0.,.05,e);
+vec3 c=vc*(.17+.95*d)+vec3(1.,.96,.88)*s*.55+vc*pow(1.-max(dot(n,v),0.),3.)*.6+vc*ed*.55+vc*va.y;gl_FragColor=vec4(c,va.x);}`);
+const PB=prog(`attribute vec3 p,c;attribute vec2 q;attribute vec2 k;uniform mat4 M;uniform vec3 R,U;varying vec2 vq,vk;varying vec3 vc;void main(){vq=q;vk=k;vc=c;gl_Position=M*vec4(p,1.);}`,
+`precision highp float;varying vec2 vq,vk;varying vec3 vc;void main(){float r=length(vq);if(r>1.)discard;float a;
+if(vk.x<.5){a=pow(1.-r,2.2)*1.5+pow(max(1.-r*2.6,0.),2.);}
+else if(vk.x<1.5){float z=sqrt(1.-r*r);a=pow(1.-z,2.4)*(1.-smoothstep(.965,1.,r))*1.5+.05+.5*pow(max(dot(vec3(vq,z),normalize(vec3(-.45,.6,.66))),0.),40.);}
+else{a=smoothstep(.86,.93,r)*(1.-smoothstep(.93,1.,r));}
+gl_FragColor=vec4(vc*a*vk.y,1.);}`);
+const PG=prog(`attribute vec2 p;varying vec2 u;void main(){u=p;gl_Position=vec4(p,.9999,1.);}`,
+`precision highp float;varying vec2 u;uniform float t,h;float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+1.),f.x),f.y);}
+float F(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*N(p);p=p*2.03+1.7;a*=.5;}return s;}
+void main(){vec2 p=u*vec2(1.33,1.)*1.6;float w=F(p*1.4+t*.12),f=F(p*1.7+w*1.9-t*.16);float k=smoothstep(.36,.85,f);
+vec3 c0=vec3(.012,.016,.035),c1=mix(vec3(.10,.03,.02),vec3(.62,.17,.03),k),c2=mix(vec3(.10,.045,.03),vec3(.55,.36,.2),k*k);
+vec3 c=h<.5?mix(c0,c1,h*2.*(.25+.75*k)):mix(c1*(.25+.75*k),c2*(.3+.7*k),h*2.-1.);c*=.62*(1.-.45*dot(u,u)*.6);gl_FragColor=vec4(max(c,c0),1.);}`);
+const MAXV=260000,TB=new Float32Array(MAXV*14),BB=new Float32Array(60000*10);let nt=0,nb=0;
+const bT=gl.createBuffer(),bB=gl.createBuffer(),bG=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,bG);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nor=a=>mul(a,1/Math.hypot(...a));
+const mix=(a,b,k)=>a+(b-a)*k,mix3=(a,b,k)=>[0,1,2].map(i=>mix(a[i],b[i],k)),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);};
+const V4=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],r3=1/Math.sqrt(3);
+let late=[];                                   // 透ける三角形は後で描く
+function tri(a,b,c,n,col,al,em){ if(nt>MAXV-3)return; const P=[a,b,c]; for(let i=0;i<3;i++){const o=nt*14; TB.set(P[i],o);TB.set(n,o+3);TB.set(col,o+6);TB[o+9]=i==0;TB[o+10]=i==1;TB[o+11]=i==2;TB[o+12]=al;TB[o+13]=em;nt++;} }
+function tet(c,s,col,al,em){ const p=V4.map(v=>add(c,v,s)); for(let k=0;k<4;k++){ const f=[0,1,2,3].filter(i=>i!==k); tri(p[f[0]],p[f[1]],p[f[2]],mul(V4[k],-r3*Math.sign(s||1)),col,al,em);} }
+function octa(c,s,col,al,em){ for(const x of [1,-1])for(const y of [1,-1])for(const z of [1,-1]) tri(add(c,[x*s,0,0]),add(c,[0,y*s,0]),add(c,[0,0,z*s]),[x*r3,y*r3,z*r3],col,al,em); }
+// 正四面体のギャスケット：lv 回だけ角の 4 個に割る。端数は、真ん中の正八面体が縮んで穴が開く途中
+function gasket(c,s,lv,col,al=1,em=0){ if(lv<=0) return tet(c,s,col,al,em); const m=1-cl(lv);
+  if(m>0.01) octa(c,Math.abs(s)*m,col,al,em); for(const v of V4) gasket(add(c,v,s/2),s/2,lv-1>0?lv-1:0,col,al,em); }
+let cam={yaw:.6,pit:.35,dist:12,tg:[0,0,0]},E=[0,0,0],Rv,Uv,Fv,MVP;
+function setCam(){ const {yaw,pit,dist,tg}=cam; const d=[Math.cos(pit)*Math.cos(yaw),Math.cos(pit)*Math.sin(yaw),Math.sin(pit)]; E=add(tg,d,dist); Fv=mul(d,-1); Rv=nor(cross(Fv,[0,0,1])); Uv=cross(Rv,Fv);
+  const f=2.4,n=.1,fa=120,asp=W/H; const t=[-dot(Rv,E),-dot(Uv,E),dot(Fv,E)];
+  const a=f/asp,z1=(fa+n)/(n-fa),z2=2*fa*n/(n-fa);
+  MVP=new Float32Array([a*Rv[0],f*Uv[0],-Fv[0]*z1,Fv[0], a*Rv[1],f*Uv[1],-Fv[1]*z1,Fv[1], a*Rv[2],f*Uv[2],-Fv[2]*z1,Fv[2], a*t[0],f*t[1],t[2]*z1+z2,-t[2]]); }
+function scr(p){ const m=MVP,x=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],y=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]; return [(x/w+1)*W/2,(1-y/w)*H/2,w]; }
+function bill(p,r,col,kind,k){ if(nb>59000)return; const q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]; for(const [a,b] of q){ const o=nb*10; BB.set(add(add(p,Rv,a*r),Uv,b*r),o); BB.set(col,o+3); BB[o+6]=a;BB[o+7]=b;BB[o+8]=kind;BB[o+9]=k; nb++; } }
+const glow=(p,r,c,k=1)=>bill(p,r,c,0,k), bubble=(p,r,c,k=1)=>bill(p,r,c,1,k), ring=(p,r,c,k=1)=>bill(p,r,c,2,k);
+function beam(a,b,r,col,k){ const n=26; for(let i=0;i<=n;i++) glow(mix3(a,b,i/n),r,col,k); }
+function att(p,L,st){ let o=0; for(const [n,s] of L){ const l=gl.getAttribLocation(p,n); if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,st*4,o*4);} o+=s; } }
+function begin(){ nt=0;nb=0;late=[]; setCam(); X.clearRect(0,0,W,H); }
+function flush(time,heat){ gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  for(let i=0;i<6;i++) gl.disableVertexAttribArray(i);
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(PG); gl.bindBuffer(gl.ARRAY_BUFFER,bG); att(PG,[['p',2]],2); gl.uniform1f(gl.getUniformLocation(PG,'t'),time); gl.uniform1f(gl.getUniformLocation(PG,'h'),heat); gl.drawArrays(gl.TRIANGLES,0,3);
+  const n0=nt; late.forEach(f=>f()); const n1=nt;
+  const LT=[['p',3],['n',3],['c',3],['b',3],['a',2]];
+  gl.useProgram(PT); gl.bindBuffer(gl.ARRAY_BUFFER,bT); gl.bufferData(gl.ARRAY_BUFFER,TB.subarray(0,nt*14),gl.DYNAMIC_DRAW); att(PT,LT,14);
+  gl.uniformMatrix4fv(gl.getUniformLocation(PT,'M'),false,MVP); gl.uniform3fv(gl.getUniformLocation(PT,'E'),E); gl.uniform3fv(gl.getUniformLocation(PT,'L'),add(add(mul(Uv,.8),Rv,-.45),Fv,-.6));
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(true); if(n0) gl.drawArrays(gl.TRIANGLES,0,n0);
+  gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); if(n1>n0) gl.drawArrays(gl.TRIANGLES,n0,n1-n0);
+  for(let i=0;i<6;i++) gl.disableVertexAttribArray(i);
+  gl.useProgram(PB); gl.bindBuffer(gl.ARRAY_BUFFER,bB); gl.bufferData(gl.ARRAY_BUFFER,BB.subarray(0,nb*10),gl.DYNAMIC_DRAW); att(PB,[['p',3],['c',3],['q',2],['k',2]],10); gl.uniformMatrix4fv(gl.getUniformLocation(PB,'M'),false,MVP);
+  gl.blendFunc(gl.ONE,gl.ONE); if(nb) gl.drawArrays(gl.TRIANGLES,0,nb); gl.depthMask(true); }
+const JP='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif';
+function txt(s,x,y,c='#f2f4fa',al='left',sz=18,b=''){ X.font=`${b} ${sz}px ${JP}`; X.textAlign=al; X.lineJoin='round'; X.lineWidth=4; X.strokeStyle='rgba(5,8,18,.8)'; X.strokeText(s,x,y); X.fillStyle=c; X.fillText(s,x,y); }
+const tag=(p,s,c,dy=-14,al='center',sz=17)=>{const q=scr(p);txt(s,q[0],q[1]+dy,c,al,sz);};
+const RED=[1,.33,.24],BLU=[.32,.55,1],GOLD=[1,.78,.3],WHT=[.9,.95,1],ORG=[.95,.52,.22],CYA=[.3,.72,.95];
+const QC={r:[[1,.42,.4],[.72,.16,.18]],g:[[.42,.9,.5],[.14,.55,.28]],b:[[.48,.66,1],[.2,.32,.82]]};   // 明るい色が u、暗い色が d（図27-2 と同じ）
+// 図27-2 と同じ席：u は正四面体 1a の角、d は反対側（1b の角）
+const QP={r:[1,-1,-1],g:[-1,1,-1],b:[-1,-1,1]}; const seat=(c,s)=>mul(QP[c],s);
+// ---- 整数だけの計算（nf_test.py と同じ。単位は 10⁻⁹ u）----
+const mp=1007276467,md=2013553213,m3=3014932247,m4=4001506179,me=548580;
+const eV=m=>Math.floor(m*931494/1000000);
+const ST=[{n:'重陽子ができる ×2',m:2*(2*mp-md-me),c:'#ff8f5a',t:3.6},{n:'陽電子が消える ×2',m:2*(2*me),c:'#ffd166',t:5.2},{n:'ヘリウム3 ×2',m:2*(md+mp-m3),c:'#8fb4ff',t:9.2},{n:'ヘリウム4',m:2*m3-m4-2*mp,c:'#c9a2ff',t:16.6}];
+const TOT=ST.reduce((a,s)=>a+s.m,0), DIRECT=4*mp+2*me-m4;
+const END=27; const UU=[['r',1],['g',1],['b',-1]];
+const top_=[[[0,0,-4.6,1.9],[2.6,0,-.66,1.9],[6.6,0,-.66,1.9],[8.8,0,-1.18,1.62],[12.5,0,-1.18,1.62],[15.6,0,-1.18,.95],[17.4,.64,-.64,.64]],
+ [[0,0,4.2,1.9],[2.6,0,.66,1.9],[6.6,0,.66,1.9],[8.8,0,0,2.2],[12.5,0,0,2.2],[15.6,0,0,1.0],[17.4,-.64,.64,.64]],
+ [[0,0,2.6,5.2],[6.2,0,3.2,3.7],[8.8,0,1.18,1.62],[12.5,0,1.18,1.62],[15.6,0,1.18,.95],[20.5,0,2.9,4.4],[27,0,4.2,8]]];
+const pos=(K,t)=>{let i=0;while(i<K.length-1&&t>=K[i+1][0])i++;const a=K[i],b=K[Math.min(i+1,K.length-1)];return mix3(a.slice(1),b.slice(1),a===b?0:ss(a[0],b[0],t));};
+const mir=p=>[p[0],-p[1],-p[2]];              // 下の段は、x 軸まわりの半回転
+function nucleon(c,fl,u,ph){ // fl：1 陽子 → −1 中性子、途中は u が中心を抜ける
+  const r=.98,sp=.4; const rot=p=>{const a=ph,x=p[0]*Math.cos(a)-p[1]*Math.sin(a),y=p[0]*Math.sin(a)+p[1]*Math.cos(a);const b=1.0;return [y*Math.sin(b)+p[2]*Math.cos(b),x,y*Math.cos(b)-p[2]*Math.sin(b)];};
+  const cen=mul(UU.reduce((a,[q,s],i)=>add(a,mul(QP[q],i===0?fl:s)),[0,0,0]),1/3);
+  UU.forEach(([q,s],i)=>{ const f=i===0?fl:s; gasket(add(c,rot(mul(sub(mul(QP[q],f),cen),sp))),.27*(Math.abs(f)<.05?.05*Math.sign(f||1):f),1,QC[q][f>=0?0:1],1,.15+(i===0&&Math.abs(fl)<1?.8*(1-Math.abs(fl)):0)); });
+  bubble(c,r,mix3(BLU,RED,ss(-.6,.1,fl)),.95); }
+function gamma(o,d,v,col){ if(v<0||v>4)return; const k=1-ss(2,4,v),n=nor(cross(d,[1,0,0])); for(let i=0;i<46;i++){ const s=v*3-i*.055; if(s<.7)continue; glow(add(add(o,d,s),n,.2*Math.sin(s*9)*Math.sin(i/45*Math.PI)),.12,col,.8*k*Math.sin(i/45*Math.PI)); } }
+let labs=[];
+function scene(t){ cam={yaw:.12*Math.sin(t*.3)+dy,pit:.1+.06*Math.sin(t*.23)+dp,dist:15.5,tg:[0,1.75,0]}; begin(); labs=[];
+  const spin=ss(18,20,t)*(t-18)*.45;
+  for(let k=0;k<2;k++){ const M=k?mir:p=>p,d=k*.35; const fl=mix(1,-1,ss(3,4.2,t-d)),P=top_.map(K=>pos(K,t));
+    const R=p=>{const a=spin;return [p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a),p[2]];};
+    const q=P.map((p,i)=>{const w=M(p);return i<2&&t>17.4?R(w):w;});
+    nucleon(q[0],1,0,.6+k+t*.25);nucleon(q[1],fl,0,2+k-t*.2);nucleon(q[2],1,0,4+k+t*.3);
+    const v=t-d-3.6,O=M([0,.66,1.9]); if(v>-.4) glow(O,1.3,[1,.9,.7],Math.exp(-v*v*8));
+    if(v>0&&v<4.5){ const de=M(nor([.2,-.75,.7])),dn=M(nor([-.3,.75,.6])); if(v<1.5){const pe=add(O,de,v*1.5);glow(pe,.3,GOLD,2);labs.push([pe,'e⁺','#ffe08a']);glow(add(O,de,2.25+(1.5-v)*1.3),.24,[.4,.75,1],2);} const pn=add(O,dn,v*2.6);glow(pn,.16,[.8,.75,1],1.6);if(v<1.3)labs.push([pn,'ν','#d9d0ff']);
+      const X0=add(O,de,2.25),w=v-1.5; if(w>-.2) glow(X0,.9,WHT,Math.exp(-w*w*20)*1.4); gamma(X0,M(nor([0,-1,.25])),w,[.95,.9,.6]);gamma(X0,M(nor([0,1,.8])),w,[.95,.9,.6]); }
+    const g=t-9; if(g>-.4) glow(M([0,0,1.8]),1.5,[.7,.85,1],Math.exp(-g*g*8)*.9); gamma(M([0,0,2.2]),M(nor([0,-.35,1])),g,[.6,.8,1]);
+  }
+  const h=t-16.8; if(h>-.7) glow([0,0,0],3.2,[1,.88,.75],Math.exp(-h*h*(h<0?14:3))*1.3); if(t>18) glow([0,0,0],2.6,[.75,.6,1],.22);
+  flush(t,.7);
+  labs.forEach(l=>tag(l[0],l[1],l[2],-14));
+  txt(t<2.6?'六つの陽子から始まる':t<6.2?'裏返しは、この段だけ（上下で 1 回ずつ）':t<12.4?'三つ目の陽子がつながる ── ヘリウム3':t<17.4?'ヘリウム3 どうしが出会う':'ヘリウム4 が閉じ、余った陽子が二つ出ていく',345,40,'#fff','center',22,'600');
+  const nm=(p,s)=>{const q=scr(p);txt(s,q[0],q[1],'#e8ecf8','center',18,'600');}; if(t>4.6&&t<6.8){nm([0,0,.45],'重陽子 d');nm([0,0,-.7],'重陽子 d');} if(t>9.4&&t<12.8){nm([0,0,.25],'ヘリウム3（p–n–p）');nm([0,0,-.45],'ヘリウム3（p–n–p）');} if(t>18.4) nm([0,0,-2.35],'ヘリウム4（α 粒子）');
+  // 残渣の柱（整数の質量差。高さだけ表示の換算）
+  X.fillStyle='rgba(8,12,24,.78)';X.fillRect(690,62,258,636); txt('減った質量',706,90,'#fff','left',18,'600'); txt('10⁻⁹ u ／ MeV',934,90,'#aab4cc','right',14);
+  let y=640,sum=0; const HH=470; ST.forEach((s,i)=>{ const a=ss(s.t,s.t+1.1,t); if(a<=0)return; const h=s.m/TOT*HH*a; X.fillStyle=s.c;X.fillRect(706,y-h,34,Math.max(0,h-1.5)); const ly=[628,578,470,250][i]; X.globalAlpha=a; X.strokeStyle=s.c;X.lineWidth=1.5;X.beginPath();X.moveTo(741,y-h/2);X.lineTo(752,ly-4);X.stroke(); txt(s.n,756,ly-12,s.c,'left',16,'600');txt(s.m.toLocaleString('en-US')+' ／ '+(eV(s.m)/1e6).toFixed(2),756,ly+9,'#e8ecf8','left',15);X.globalAlpha=1; y-=h; if(a>=1||t>s.t)sum+=s.m; });
+  if(t>18){txt('合計 '+TOT.toLocaleString('en-US'),706,668,'#fff','left',17,'600');txt('水素 4 個ぶんの 100,000 分の 712',706,690,'#ffe08a','left',14.5);}
+  const f=t<3.6?0:t<3.95?1:2; const s=t<2.6?'陽子 6 個':t<6.2?'p + p → d + e⁺ + ν':t<12.4?'d + p → ³He + 光':'³He + ³He → ⁴He + 2p'; $('r1').textContent=s;$('r2').textContent=f+' 回';$('r3').textContent=sum.toLocaleString('en-US');$('r4').textContent=(eV(sum)/1e6).toFixed(2)+' MeV'; }
+const $=i=>document.getElementById(i);
+let T=0,play=true,last=0,dy=0,dp=0;
+function render(){ scene(T); $('bar').value=Math.round(T/END*1000); }
+function loop(n){ const d=Math.min(.05,(n-last)/1000); last=n; if(play){ T+=d*(+$('speed').value/5); if(T>=END) T=0; } if(!window.__hold) render(); requestAnimationFrame(loop); }
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'止める':'再生';};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{T=+b.dataset.t;play=true;$('play').textContent='止める';});
+$('bar').oninput=e=>{T=e.target.value/1000*(END-.01);play=false;$('play').textContent='再生';render();};
+let drag=null; ov.onpointerdown=e=>{drag=[e.clientX,e.clientY];ov.setPointerCapture(e.pointerId);}; ov.onpointerup=()=>drag=null; ov.onpointermove=e=>{if(!drag)return;dy-=(e.clientX-drag[0])*.008;dp=cl(dp+(e.clientY-drag[1])*.006,-1.2,1.1);drag=[e.clientX,e.clientY];};
+window.__at=t=>{window.__hold=true;T=t;render();};
+window.__chk=()=>({TOT,DIRECT,eV:eV(TOT)});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

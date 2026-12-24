@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図26-3　都市ひとつの大きさまで縮む</title>
+<meta name="claude:search" content="白色矮星の大きさから中性子星の大きさまで縮む動く図。縮尺を合わせて拡大していくと、地球が画面の外へ去り、富士山が見えてくる。縮むほど自転は速くなる。右は中性子星の重さと半径で、中性子の席だけの曲線は太陽の 0.71 倍で止まり、観測された中性子星に届かない。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#bar{flex:1 1 220px;width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px"><h1>図26-3　都市ひとつの大きさまで縮む</h1><div class="sub">9 段縮むと、半径 5,634 km が 12 km になる</div></header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl"><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label></div><div class="ctrl"><input id="bar" type="range" min="0" max="1000" value="0" aria-label="縮めた段"></div>
+    <div class="read"><div class="cell"><div class="k">半径</div><div class="v" id="r1">—</div></div><div class="cell"><div class="k">縮めた段</div><div class="v" id="r2">—</div></div><div class="cell"><div class="k">自転の周期</div><div class="v" id="r3">—</div></div><div class="cell"><div class="k">くぼみの深さ（太陽 = 1）</div><div class="v" id="r4">—</div></div></div>
+  </div>
+  <section class="desc">
+    <p>左は、シリウスB の大きさから中性子星の大きさまで、半分にすることを約 9 回くり返す様子である。星の大きさは画面の上でそろえ、まわりの縮尺を変えている。はじめに見えていた地球は外へ去り、最後には富士山が星のとなりに並ぶ。</p>
+    <p>縮むほど、自転は速くなる。第4章の「同じ時間に掃く面積」が変わらないので、半径が半分になると一回りの時間は 4 分の 1 になる。はじめに 1 時間で一回りしていた星は、約 17 ミリ秒で一回りするようになる。回る勢いのエネルギーも増えるが、これも星がくぼみへ落ちた分から出ている。</p>
+    <p>右は、重さと半径である。赤い線は、中性子の席だけで支えた星で、太陽の 0.71 倍より重くはなれない。青い点の、実在の中性子星には届かない。緑の帯は、中性子のギャスケットを並べた大きさで、右の縁が立方体に 1 個ずつ、左の縁が A と鏡の B を嵌めて 2 個ずつの場合である。橙の破線は、1 秒に 716 回転するパルサーが飛び散らない半径の上限である。</p>
+    <p class="note">図の操作：既定で縮んでいく。帯で段を選べる。赤と灰色の線は、中心から一歩ずつ組む整数の計算（ns_test.py）の結果を埋め込んだもの。左の自転は目で追える速さに落としてあり、実際の周期は下の数字で示す。はじめの 1 時間は、例として置いた値である。富士山は高さ 3.776 km、裾の幅を約 30 km とした略図。くぼみの深さは、重さを太陽の 1.4 倍として出した。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function text(s,x,y,c='--ink',al='left',sz=16,b=''){ ctx.font=`${b} ${sz}px ${css('--f-body')}`; ctx.textAlign=al; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle=css('--panel'); ctx.strokeText(s,x,y); ctx.fillStyle=css(c); ctx.fillText(s,x,y); }
+function line(a,b,c,w=1,d=[]){ ctx.setLineDash(d);ctx.strokeStyle=css(c);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]); }
+function dot(x,y,r,t,al=1){ ctx.globalAlpha=al;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=color(t);ctx.fill();ctx.strokeStyle=css('--ink');ctx.lineWidth=1;ctx.globalAlpha=al*.55;ctx.stroke();ctx.globalAlpha=1; }
+const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+// ---- ギャスケットを描く道具（観察者側の表示）----
+const V4=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],FC=[[1,2,3],[0,2,3],[0,1,3],[0,1,2]];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+let TR=[];
+// 中心 c・大きさ s（負なら鏡の向き）の正四面体を、lv 回だけ角の 4 個に割って積む
+function gasket(c,s,lv,col,al=1){ if(lv===0){ const p=V4.map(v=>[0,1,2].map(i=>c[i]+v[i]*s)); FC.forEach((f,k)=>TR.push({p:f.map(i=>p[i]),n:V4[k].map(v=>-v*Math.sign(s)),col,al})); return; }
+  for(const v of V4) gasket([0,1,2].map(i=>c[i]+v[i]*s/2),s/2,lv-1,col,al); }
+function flushG(view,cx,cy,S){ const L=[-.35,-.55,.76]; const D=TR.map(t=>{const q=t.p.map(view),n=view(t.n);return {q,n,d:q[0][1]+q[1][1]+q[2][1],col:t.col,al:t.al};}).filter(t=>t.n[1]<0).sort((a,b)=>b.d-a.d);
+  for(const t of D){ const m=Math.hypot(...t.n),k=Math.max(0,(t.n[0]*L[0]+t.n[1]*L[1]+t.n[2]*L[2])/m),h=hex(t.col).map(v=>Math.min(255,Math.round(v*(.72+.42*k)))); ctx.globalAlpha=t.al; ctx.fillStyle=`rgb(${h.join()})`; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=.6; ctx.beginPath(); t.q.forEach((q,i)=>i?ctx.lineTo(cx+q[0]*S,cy-q[2]*S):ctx.moveTo(cx+q[0]*S,cy-q[2]*S)); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.globalAlpha=1; TR=[]; }
+// 平面の小さなギャスケット（三角形を 2 回割る）
+function sier(x,y,r,sg,col,al=1,lv=2){ if(lv===0){ctx.beginPath();ctx.moveTo(x,y-sg*r);ctx.lineTo(x-r*.866,y+sg*r/2);ctx.lineTo(x+r*.866,y+sg*r/2);ctx.closePath();ctx.globalAlpha=al;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;return;}
+  sier(x,y-sg*r/2,r/2,sg,col,al,lv-1);sier(x-r*.433,y+sg*r/4,r/2,sg,col,al,lv-1);sier(x+r*.433,y+sg*r/4,r/2,sg,col,al,lv-1); }
+// ns_test.py の結果。[重さ, 半径 km]
+const GR=[[0.0845,34.38],[0.1034,31.96],[0.1233,29.96],[0.1438,28.28],[0.165,26.82],[0.1866,25.55],[0.2085,24.44],[0.2307,23.44],[0.253,22.54],[0.2753,21.71],[0.2974,20.97],[0.3194,20.26],[0.3411,19.63],[0.3625,19.03],[0.3848,18.44],[0.4079,17.85],[0.4316,17.27],[0.4557,16.7],[0.48,16.14],[0.5041,15.59],[0.5279,15.06],[0.5511,14.54],[0.5743,14.01],[0.5963,13.5],[0.6167,13.01],[0.6361,12.51],[0.6538,12.02],[0.6692,11.56],[0.6825,11.1],[0.6934,10.65],[0.7017,10.21],[0.7072,9.79],[0.7099,9.38],[0.7099,8.99],[0.7072,8.61],[0.7017,8.24],[0.6938,7.9],[0.6837,7.56],[0.6714,7.25],[0.6571,6.95],[0.6413,6.68],[0.624,6.42],[0.6057,6.18],[0.5868,5.96],[0.5674,5.76],[0.5478,5.58],[0.5283,5.42],[0.5091,5.29],[0.4905,5.17],[0.4724,5.08],[0.4554,5.02],[0.4393,4.97],[0.4245,4.95],[0.4112,4.96]],NW=[[0.0861,34.58],[0.106,32.19],[0.1271,30.24],[0.1495,28.61],[0.1729,27.21],[0.1973,25.99],[0.2227,24.94],[0.2489,23.98],[0.276,23.14],[0.3039,22.38],[0.3344,21.64],[0.3677,20.92],[0.4058,20.21],[0.4468,19.52],[0.491,18.87],[0.5403,18.23],[0.595,17.59],[0.6528,17.01],[0.7162,16.42],[0.7849,15.86],[0.859,15.31],[0.9408,14.78],[1.0276,14.26],[1.1217,13.75],[1.2226,13.27],[1.3298,12.79],[1.4432,12.33],[1.5636,11.88],[1.6887,11.45],[1.8195,11.03],[1.9571,10.62],[2.0979,10.22],[2.2433,9.83],[2.3914,9.47],[2.5427,9.1],[2.696,8.74],[2.8507,8.4],[3.0053,8.06],[3.1586,7.74],[3.3102,7.43],[3.4596,7.12],[3.6059,6.83],[3.7483,6.53],[3.8855,6.26],[4.0186,5.99]],PK=[[0.05,4.68],[0.13,6.44],[0.21,7.55],[0.29,8.41],[0.37,9.12],[0.45,9.74],[0.53,10.28],[0.61,10.78],[0.69,11.23],[0.77,11.65],[0.85,12.04],[0.93,12.4],[1.01,12.75],[1.09,13.08],[1.17,13.39],[1.25,13.69],[1.33,13.97],[1.41,14.25],[1.49,14.51],[1.57,14.77],[1.65,15.01],[1.73,15.25],[1.81,15.49],[1.89,15.71],[1.97,15.93],[2.05,16.14],[2.13,16.35],[2.21,16.55],[2.29,16.75],[2.37,16.94],[2.45,17.13],[2.53,17.31],[2.61,17.49]],PK2=[[0.05,3.72],[0.13,5.11],[0.21,5.99],[0.29,6.68],[0.37,7.24],[0.45,7.73],[0.53,8.16],[0.61,8.55],[0.69,8.91],[0.77,9.24],[0.85,9.55],[0.93,9.84],[1.01,10.12],[1.09,10.38],[1.17,10.63],[1.25,10.86],[1.33,11.09],[1.41,11.31],[1.49,11.52],[1.57,11.72],[1.65,11.92],[1.73,12.11],[1.81,12.29],[1.89,12.47],[1.97,12.64],[2.05,12.81],[2.13,12.98],[2.21,13.14],[2.29,13.29],[2.37,13.45],[2.45,13.6],[2.53,13.74],[2.61,13.89]];
+// ---- 観察者側の表示 ----
+const R0=5634,R1=12.4,SM=Math.log2(R0/R1),X=235,Y=290,D=120;let s=0,play=true,T=0,last=0,ph=0;
+const x0=540,x1=930,y0=560,y1=60,px=r=>x0+r/26*(x1-x0),py=m=>y0-m/2.6*(y0-y1);
+const fp=p=>p>=60?Math.round(p/60)+' 分':p>=1?p.toFixed(1)+' 秒':(p*1000).toFixed(p<.1?1:0)+' ミリ秒';
+function draw(){ctx.clearRect(0,0,960,720);const R=R0/2**s,k=D/R,P=3600/4**s,lim=7.22/2**(1.5*s);
+  text('白色矮星の大きさから、中性子星の大きさへ',30,34,'--ink','left',17,'600');text('画面のほうを縮尺に合わせて拡大していく',30,60,'--muted','left',14);
+  ctx.save();ctx.beginPath();ctx.rect(20,72,430,440);ctx.clip();
+  ctx.setLineDash([5,5]);ctx.strokeStyle=css('--grn');ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(X,Y,6371*k,0,7);ctx.stroke();ctx.setLineDash([]);if(6371*k<260)text('地球',X+6371*k*.72+8,Y-6371*k*.72,'--grn','left',15);
+  // 富士山（高さ 3.776 km、裾の幅 約 30 km を同じ縮尺で）
+  const h=3.776*k,w=30*k,gy=Y+D+26;if(h>1.2){ctx.beginPath();ctx.moveTo(X-w/2,gy+h);for(let i=0;i<=20;i++){const u=i/20;ctx.lineTo(X-w/2+w*.46*u,gy+h-h*u**2.2);}for(let i=20;i>=0;i--){const u=i/20;ctx.lineTo(X+w/2-w*.46*u,gy+h-h*u**2.2);}ctx.closePath();ctx.fillStyle=css('--grn');ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1;if(h>8)text('富士山（同じ縮尺）',X,gy+h+22,'--grn','center',15);}
+  ctx.restore();
+  // 星と自転
+  ctx.beginPath();ctx.arc(X,Y,D,0,7);const mixc=s/SM;ctx.fillStyle=css('--ell');ctx.globalAlpha=.22+.45*mixc;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=css('--ell');ctx.lineWidth=2.5;ctx.stroke();
+  for(let j=0;j<6;j++){const a=ph+j*Math.PI/6,c=Math.cos(a);ctx.beginPath();ctx.ellipse(X,Y,Math.abs(c)*D,D,0,c*Math.sin(a)>0?-Math.PI/2:Math.PI/2,c*Math.sin(a)>0?Math.PI/2:Math.PI*1.5);ctx.strokeStyle=css('--ink');ctx.globalAlpha=.3;ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;}
+  line([X,Y-D-22],[X,Y-D],'--muted',1.5);text('半径 '+(R>=100?Math.round(R).toLocaleString('en-US'):R.toFixed(1))+' km',X,Y+6,'--ink','center',20,'700');
+  // 自転の棒（段で比べる）
+  const by=560,bx=140,bw=v=>Math.max(2,(Math.log2(v)+11)/23*280);text('一回りの時間（右へ 1 段 = 2 倍）',30,by-18,'--ink','left',15,'600');
+  [[P,'自転','--par'],[lim,'飛び散る限界','--hyp']].forEach(([v,n,c],i)=>{text(n,bx-8,by+18+i*34,'--ink','right',14);ctx.fillStyle=css(c);ctx.globalAlpha=.75;ctx.fillRect(bx,by+i*34,bw(v),24);ctx.globalAlpha=1;text(fp(v),bx+bw(v)+8,by+18+i*34,c,'left',15,'600');});text('半分に縮むたび、自転は 4 倍速く（2 段）、限界は 1.5 段だけ短くなる',30,by+92,'--muted','left',13.5);
+  // 右：重さと半径
+  text('中性子星の重さと半径',x0-40,34,'--ink','left',17,'600');ctx.save();ctx.beginPath();ctx.rect(x0,y1,x1-x0,y0-y1);ctx.clip();
+  ctx.beginPath();ctx.moveTo(px(0),py(0));ctx.lineTo(px(2.953*2.6),py(2.6));ctx.lineTo(px(0),py(2.6));ctx.closePath();ctx.fillStyle=css('--ink');ctx.globalAlpha=.16;ctx.fill();ctx.globalAlpha=1;
+  const cu=(A,c,w,d)=>{ctx.setLineDash(d||[]);ctx.strokeStyle=css(c);ctx.lineWidth=w;ctx.beginPath();A.forEach((a,i)=>i?ctx.lineTo(px(a[1]),py(a[0])):ctx.moveTo(px(a[1]),py(a[0])));ctx.stroke();ctx.setLineDash([]);};
+  cu(NW,'--muted',1.5,[6,6]);cu(GR,'--hyp',2.8);ctx.beginPath();PK.forEach((a,i)=>i?ctx.lineTo(px(a[1]),py(a[0])):ctx.moveTo(px(a[1]),py(a[0])));PK2.slice().reverse().forEach(a=>ctx.lineTo(px(a[1]),py(a[0])));ctx.closePath();ctx.fillStyle=css('--grn');ctx.globalAlpha=.16;ctx.fill();ctx.globalAlpha=1;cu(PK,'--grn',2);cu(PK2,'--grn',2);const sp=[];for(let m=.05;m<=2.6;m+=.05)sp.push([m,20.93*Math.cbrt(m/1.4)]);cu(sp,'--par',1.8,[9,5]);ctx.restore();
+  line([x0,y0],[x1,y0],'--muted',1.2);line([x0,y0],[x0,y1],'--muted',1.2);for(const r of [5,10,15,20,25]){line([px(r),y0],[px(r),y0+6],'--muted');text(String(r),px(r),y0+24,'--muted','center',14);}for(const m of [.5,1,1.5,2,2.5])text(String(m),x0-8,py(m)+5,'--muted','right',14);text('半径 km',(x0+x1)/2,y0+48,'--muted','center',15);text('重さ',x0-8,y1-6,'--muted','right',14);
+  text('地平面の内側',px(.5),py(2.42),'--ink','left',14,'600');text('時計の遅れなし',px(18.2),py(.86),'--muted','left',13.5);text('中性子の席だけ：上限 0.71',px(3.1),py(.8),'--hyp','left',14.5,'600');text('立方体に 1 個',px(16.6),py(2.12),'--grn','left',14,'600');text('A と B で 2 個',px(8.7),py(1.13),'--grn','right',14,'600');text('716 回転／秒の限界',x1,py(.52),'--par','right',14,'600');
+  for(const [n,m,r,a,b,dm] of [['J0740+6620',2.08,12.39,.98,1.30,.07],['J0030+0451',1.44,13.02,1.15,1.15,.15]]){line([px(r-a),py(m)],[px(r+b),py(m)],'--ell',2);line([px(r),py(m-dm)],[px(r),py(m+dm)],'--ell',2);ctx.beginPath();ctx.arc(px(r),py(m),6,0,7);ctx.fillStyle=css('--ell');ctx.fill();text(n,px(r-a)-8,py(m)+5,'--ell','right',14.5,'600');}
+  text('観測（青）は、緑の帯にかかる',x0-40,y0+84,'--ink','left',17,'600');text('赤い線（中性子の席だけ）では、この重さに届かない',x0-40,y0+110,'--muted','left',14);
+  $('r1').textContent=(R>=100?Math.round(R).toLocaleString('en-US'):R.toFixed(1))+' km';$('r2').textContent=s.toFixed(1)+' 段';$('r3').textContent=fp(P)+(P<lim?'（飛び散る）':'');$('r4').textContent='約 '+Math.round(1.4*695700/R).toLocaleString('en-US')+' 倍';if(document.activeElement!==$('bar'))$('bar').value=s/SM*1000;}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(!window.__hold){if(play){T=(T+dt*(+$('speed').value/5))%18;s=SM*(T<11?ease(T/11):T<16.5?1:1-ease((T-16.5)/1.5));}ph+=dt*(.25+5*(s/SM)**2);draw();}requestAnimationFrame(loop);}
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'止める':'再生';};$('bar').oninput=e=>{s=e.target.value/1000*SM;play=false;$('play').textContent='再生';};
+window.__at=v=>{window.__hold=true;s=v*SM;ph=.4;draw();};window.__chk=()=>[SM,GR.length];requestAnimationFrame(loop);
+</script>
+</body>
+</html>

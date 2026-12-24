@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図26-2　落ちた分だけ、エネルギーが出ていく</title>
+<meta name="claude:search" content="中性子星のエネルギー保存を示す動く図。中性子を 1 個ずつ星の表面へ置くと、重さとして残るのは表面の時計の進みの分だけで、残りは外へ出ていく。太陽の 1.4 倍の星ができるまでに太陽の 0.14 倍ぶん、2.5 × 10⁵³ erg が出ていき、超新星 1987A のニュートリノの見積もりと並ぶ。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#bar{flex:1 1 220px;width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px"><h1>図26-2　落ちた分だけ、エネルギーが出ていく</h1><div class="sub">増える重さ ＝ 中性子の重さ × 表面の時計の進み</div></header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl"><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label></div><div class="ctrl"><input id="bar" type="range" min="0" max="1000" value="0" aria-label="重さ"></div>
+    <div class="read"><div class="cell"><div class="k">置いた中性子の重さ（太陽 = 1）</div><div class="v" id="r1">—</div></div><div class="cell"><div class="k">星の重さ</div><div class="v" id="r2">—</div></div><div class="cell"><div class="k">出ていったエネルギー</div><div class="v" id="r3">—</div></div><div class="cell"><div class="k">表面の時計の進み</div><div class="v" id="r4">—</div></div></div>
+  </div>
+  <section class="desc">
+    <p>中性子を 1 個、星の表面へ静かに置く。遠くから落ちてくるあいだに勢いがつき、着いたところでそのエネルギーを手放す。手放した分は外へ出ていき、残りだけが星の重さになる。</p>
+    <div class="eq">増える重さ ＝ 中性子の重さ × 表面の時計の進み</div>
+    <p>星が軽いうちは、ほとんどがそのまま重さになる。重くなるとくぼみが深くなり、時計の進みが小さくなって、出ていく割合が増える。1.4 倍の星では、最後に置いた 1 個のうち約 172 MeV が出ていく。</p>
+    <p>右の点線は、何も出ていかない場合である。青い線との差（橙）が、出ていったエネルギーになる。1.4 倍の星ができるまでに、太陽の 0.14 倍ぶんが出ていく。実際の中性子星は一度に落ちてできるが、始まりと終わりが同じなら、出ていく合計は同じである。</p>
+    <p class="note">図の操作：既定で重さを増やしていく。帯で重さを選べる。時計の進みと足し上げは整数の計算（ns_energy.py と同じ手順）で、半径は観測に合わせて、どの重さでも 12.45 km とした。落ち方、光の形と太さは見やすさのための描き方である。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function text(s,x,y,c='--ink',al='left',sz=16,b=''){ ctx.font=`${b} ${sz}px ${css('--f-body')}`; ctx.textAlign=al; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle=css('--panel'); ctx.strokeText(s,x,y); ctx.fillStyle=css(c); ctx.fillText(s,x,y); }
+function line(a,b,c,w=1,d=[]){ ctx.setLineDash(d);ctx.strokeStyle=css(c);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]); }
+function dot(x,y,r,t,al=1){ ctx.globalAlpha=al;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=color(t);ctx.fill();ctx.strokeStyle=css('--ink');ctx.lineWidth=1;ctx.globalAlpha=al*.55;ctx.stroke();ctx.globalAlpha=1; }
+const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+// ---- ギャスケットを描く道具（観察者側の表示）----
+const V4=[[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]],FC=[[1,2,3],[0,2,3],[0,1,3],[0,1,2]];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+let TR=[];
+// 中心 c・大きさ s（負なら鏡の向き）の正四面体を、lv 回だけ角の 4 個に割って積む
+function gasket(c,s,lv,col,al=1){ if(lv===0){ const p=V4.map(v=>[0,1,2].map(i=>c[i]+v[i]*s)); FC.forEach((f,k)=>TR.push({p:f.map(i=>p[i]),n:V4[k].map(v=>-v*Math.sign(s)),col,al})); return; }
+  for(const v of V4) gasket([0,1,2].map(i=>c[i]+v[i]*s/2),s/2,lv-1,col,al); }
+function flushG(view,cx,cy,S){ const L=[-.35,-.55,.76]; const D=TR.map(t=>{const q=t.p.map(view),n=view(t.n);return {q,n,d:q[0][1]+q[1][1]+q[2][1],col:t.col,al:t.al};}).filter(t=>t.n[1]<0).sort((a,b)=>b.d-a.d);
+  for(const t of D){ const m=Math.hypot(...t.n),k=Math.max(0,(t.n[0]*L[0]+t.n[1]*L[1]+t.n[2]*L[2])/m),h=hex(t.col).map(v=>Math.min(255,Math.round(v*(.72+.42*k)))); ctx.globalAlpha=t.al; ctx.fillStyle=`rgb(${h.join()})`; ctx.strokeStyle=ctx.fillStyle; ctx.lineWidth=.6; ctx.beginPath(); t.q.forEach((q,i)=>i?ctx.lineTo(cx+q[0]*S,cy-q[2]*S):ctx.moveTo(cx+q[0]*S,cy-q[2]*S)); ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.globalAlpha=1; TR=[]; }
+// 平面の小さなギャスケット（三角形を 2 回割る）
+function sier(x,y,r,sg,col,al=1,lv=2){ if(lv===0){ctx.beginPath();ctx.moveTo(x,y-sg*r);ctx.lineTo(x-r*.866,y+sg*r/2);ctx.lineTo(x+r*.866,y+sg*r/2);ctx.closePath();ctx.globalAlpha=al;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;return;}
+  sier(x,y-sg*r/2,r/2,sg,col,al,lv-1);sier(x-r*.433,y+sg*r/4,r/2,sg,col,al,lv-1);sier(x+r*.433,y+sg*r/4,r/2,sg,col,al,lv-1); }
+// ---- 整数だけの計算（ns_energy.py と同じ。重さは 1/1000 太陽、長さは m）----
+const RM=12450,MM=2080,G2=295326n;
+const isq=v=>{let q=0n,s=1n<<40n;while(s){if((q+s)*(q+s)<=v)q+=s;s>>=1n;}return q;};
+const CK=[],LD=[0];for(let k=1;k<=MM;k++){const d=BigInt(RM)*100000n,c=isq((d-G2*BigInt(k))*1000000000000n/d);CK.push(Number(c));LD.push(LD[k-1]+Number(1000000000000n/c));}   // 時計の進みと、置いた中性子（1/10^9 太陽）
+// ---- 観察者側の表示 ----
+let T=0,play=true,last=0,ay=0;const TE=16,X=235,Y=360,D=150;
+const x0=545,x1=925,y0=520,y1=60,px=b=>x0+b/2.6*(x1-x0),py=m=>y0-m/2.6*(y0-y1);
+function draw(){ctx.clearRect(0,0,960,720);const M=Math.max(20,Math.round(ease(T/13)*MM)),c=CK[M-1]/1e6,laid=LD[M]/1e9,m=M/1000,ph=(T*.75)%1;
+  text('中性子を一つずつ、静かに置いていく',30,34,'--ink','left',17,'600');
+  ctx.beginPath();ctx.arc(X,Y,D,0,7);ctx.fillStyle=css('--ell');ctx.globalAlpha=.12+.5*m/2.1;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=css('--ell');ctx.lineWidth=2.5;ctx.stroke();
+  text('重さ '+m.toFixed(2),X,Y-2,'--ink','center',24,'700');text('（太陽 = 1）',X,Y+24,'--muted','center',14);
+  // 落ちてくる中性子と、出ていくエネルギー
+  if(ph<.55){const k=ease(ph/.55);sier(X,86+(Y-D-26-86)*k*k,18,1,css('--ell'));}else{const k=(ph-.55)/.45;sier(X,Y-D-14,18*(1-k*.5),1,css('--ell'),1-k);for(const s of [-1,1]){ctx.strokeStyle=css('--par');ctx.globalAlpha=(1-k)*Math.min(1,.25+2.2*(1-c));ctx.lineWidth=1.5+9*(1-c);ctx.beginPath();for(let i=0;i<=40;i++){const d=60+i*1.7+k*110,a=-Math.PI/2+s*.75;const w=6*Math.sin(i*.75-k*12);const xx=X+(D-40+d)*Math.cos(a)-w*Math.sin(a),yy=Y+(D-40+d)*Math.sin(a)+w*Math.cos(a);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();ctx.globalAlpha=1;}}
+  // 一つぶんの内訳
+  const by=560,bw=390;text('中性子 1 個（939.6 MeV）の行き先',40,by-14,'--ink','left',15,'600');ctx.globalAlpha=.8;ctx.fillStyle=css('--ell');ctx.fillRect(40,by,bw*c,34);ctx.fillStyle=css('--par');ctx.fillRect(40+bw*c,by,bw*(1-c),34);ctx.globalAlpha=1;
+  text('星の重さになる '+(939.6*c).toFixed(0),40,by+58,'--ell','left',15,'600');text('外へ出ていく '+(939.6*(1-c)).toFixed(0),40+bw,by+58,'--par','right',15,'600');text('分けているのは、表面の時計の進み '+c.toFixed(3),40,by+86,'--muted','left',14.5);
+  // 右：置いた重さと、星の重さ
+  text('置いた中性子の重さと、星の重さ',x0-40,34,'--ink','left',17,'600');line([x0,y0],[x1,y0],'--muted',1.2);line([x0,y0],[x0,y1],'--muted',1.2);for(const v of [.5,1,1.5,2,2.5]){line([px(v),y0],[px(v),y0+6],'--muted');text(String(v),px(v),y0+24,'--muted','center',14);text(String(v),x0-8,py(v)+5,'--muted','right',14);}text('置いた中性子の重さ',(x0+x1)/2,y0+48,'--muted','center',15);text('星の重さ',x0+8,y1+6,'--muted','left',14);
+  ctx.beginPath();ctx.moveTo(px(0),py(0));for(let k=0;k<=M;k+=10)ctx.lineTo(px(LD[k]/1e9),py(k/1000));ctx.lineTo(px(laid),py(m));ctx.lineTo(px(laid),py(laid));ctx.closePath();ctx.fillStyle=css('--par');ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=1;
+  line([px(0),py(0)],[px(2.55),py(2.55)],'--muted',1.5,[6,6]);text('何も出ていかなければ',px(1.62),py(1.98),'--muted','right',14);
+  ctx.strokeStyle=css('--ell');ctx.lineWidth=2.8;ctx.beginPath();for(let k=0;k<=MM;k+=10){k?ctx.lineTo(px(LD[k]/1e9),py(k/1000)):ctx.moveTo(px(0),py(0));}ctx.stroke();
+  const q=LD[1400]/1e9;line([px(q),py(1.4)],[px(q),py(q)],'--hyp',2.5);text('差 '+(q-1.4).toFixed(2)+'（1.4 の星）',px(q)+12,py(1.3),'--hyp','left',14.5,'600');ctx.beginPath();ctx.arc(px(laid),py(m),7,0,7);ctx.fillStyle=css('--ell');ctx.fill();
+  text('出ていった 0.14 は、2.5 × 10⁵³ erg',x0-40,y0+92,'--ink','left',17,'600');text('超新星 1987A のニュートリノの見積もり：(2.5 ± 1) × 10⁵³ erg',x0-40,y0+118,'--muted','left',14);
+  $('r1').textContent=laid.toFixed(2);$('r2').textContent=m.toFixed(2);$('r3').textContent=(laid-m).toFixed(3)+'（'+(100*(laid-m)/laid).toFixed(1)+' %）';$('r4').textContent=c.toFixed(3);if(document.activeElement!==$('bar'))$('bar').value=T/TE*1000;}
+function loop(t){const dt=Math.min(.05,(t-last)/1000)*(+$('speed').value/5);last=t;if(!window.__hold){if(play)T=(T+dt)%TE;draw();}requestAnimationFrame(loop);}
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'止める':'再生';};$('bar').oninput=e=>{T=e.target.value/1000*(TE-.01);play=false;$('play').textContent='再生';};
+window.__at=v=>{window.__hold=true;T=v;draw();};window.__chk=()=>[LD[1400],LD[2080],CK[1399]];requestAnimationFrame(loop);
+</script>
+</body>
+</html>

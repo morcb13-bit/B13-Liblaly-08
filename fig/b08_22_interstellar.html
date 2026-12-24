@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図22-2　恒星のあいだから来た天体は、双曲線で通り過ぎる</title>
+<meta name="claude:search" content="オウムアムア、ボリソフ彗星、アトラス彗星の双曲線を、ハレー彗星の楕円と放物線に重ねて、太陽のそばを通り過ぎる様子を描く動く図。恒星間天体、離心率。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図22-2　恒星のあいだから来た天体は、双曲線で通り過ぎる</h1>
+    <div class="sub">一本の式 n·R = q(n + m) − m·X で、m が n より小さければ楕円、同じなら放物線、大きければ双曲線</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="900" height="860" style="aspect-ratio:900/860"></canvas>
+    <div class="ctrl"><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">近日点からの日数</div><div class="v" id="r-d">—</div></div>
+      <div class="cell"><div class="k">いちばん速い天体</div><div class="v" id="r-v">—</div></div>
+      </div>
+  </div>
+  <section class="desc">
+    <p>黄色が太陽、灰色の円が地球と木星の軌道。青の楕円（ハレー彗星）は戻ってくる。橙の放物線が境目で、緑・黒・赤の三つは双曲線で通り過ぎ、二度と戻らない。m／n が大きいほど、道はまっすぐに近い。</p>
+    <div class="eq">m／n　ハレー彗星 0.967　放物線 1　オウムアムア 1.201　ボリソフ 3.356　アトラス 6.139</div>
+    <p>五つとも、近日点を同じ日にそろえて走らせている。アトラスは太陽のそばでもほとんど曲がらず、先に画面の外へ出ていく。</p>
+    <p class="note">図の操作：既定で再生し、近日点の 330 日前から 330 日後までを進める。どの道も 1/100 AU の格子の上を 8 近傍で歩いたもの（oc_test.py と同じ）。日数は掃いた面積を足して数え、日への換算だけに小数を使った。近日点はすべて右にそろえた。実際には来た時期も向きも別である（オウムアムア 2017 年、ボリソフ 2019 年、アトラス 2025 年）。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let playing=true; $('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+const dot=(x,y,r,c)=>{ctx.fillStyle=css(c);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}, txt=(s,x,y,c='--muted',a='left')=>{ctx.fillStyle=css(c);ctx.textAlign=a;ctx.fillText(s,x,y);};
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+// 近日点 q と e = m/n の整数で決まる一本の式 n·R = q(n+m) − m·X を、8 近傍で歩く
+function walk(q,m,n,Rmax,sg=1){ const G=X=>q*(n+m)-m*X,F=(X,Y)=>n*n*(X*X+Y*Y)-G(X)*G(X); let X=q,Y=0,prev=null; const p=[[X,Y]];
+  for(let k=0;k<60000;k++){ const tx=-2*n*n*Y*sg,ty=(2*n*n*X+2*G(X)*m)*sg; let b=null;
+    for(const [dx,dy] of N8){ const d=dx*tx+dy*ty,x=X+dx,y=Y+dy; if(d<=0||(prev&&x===prev[0]&&y===prev[1])||G(x)<0) continue; const f=Math.abs(F(x,y)); if(!b||f<b.f||(f===b.f&&d>b.d)) b={f,d,x,y}; }
+    prev=[X,Y]; X=b.x; Y=b.y; p.push([X,Y]); if(k>10&&X===q&&Y===0) break; if(X*X+Y*Y>Rmax*Rmax) break; } return p; }
+// 掃いた面積の 2 倍を足し込む（時計）
+function clock(p){ const s=[0]; let a=0,m=0; for(let i=1;i<p.length;i++){ a+=p[i-1][0]*p[i][1]-p[i-1][1]*p[i][0]; m=Math.max(m,a); s.push(m); } return s; }
+const find=(s,v)=>{let l=0,h=s.length-1; while(h-l>1){const m=(l+h)>>1; s[m]<=v?l=m:h=m;} return l;};
+function line(p,P,c,w,al,n){ ctx.globalAlpha=al; ctx.strokeStyle=css(c); ctx.lineWidth=w; ctx.beginPath(); for(let i=0;i<(n??p.length);i++){const q=P(...p[i]); i?ctx.lineTo(...q):ctx.moveTo(...q);} ctx.stroke(); ctx.globalAlpha=1; }
+const CO=[["ハレー彗星（楕円）", 59, 3455, 3573, "--ell"], ["放物線（境目）", 100, 1, 1, "--par"], ["1I/オウムアムア", 26, 1201, 1000, "--grn"], ["2I/ボリソフ", 201, 3356, 1000, "--ink"], ["3I/アトラス", 136, 6139, 1000, "--hyp"]];
+const O=CO.map(([n,q,m,d,c])=>{const f=walk(q,m,d,1100),b=walk(q,m,d,1100,-1),h=.01720209895*Math.sqrt(q/100*(1+m/d))*1e4; return {n,c,f,b,s:clock(f).map(x=>x/h)};});
+let t=-330; const S=.68,P=(X,Y)=>[600+X*S,430-Y*S], at=o=>{const i=find(o.s,Math.abs(t)),[x,y]=o.f[i]; return [x,t<0?-y:y];};
+function read(){ $('r-d').textContent=t<0?`${Math.round(-t)} 日前`:`${Math.round(t)} 日後`; let b=O.map((o,i)=>[Math.sqrt(2*887.13/(Math.hypot(...at(o))/100)+887.13*(CO[i][2]/CO[i][3]-1)/(CO[i][1]/100)),o.n]).sort((a,b)=>b[0]-a[0])[0]; $('r-v').textContent=`${b[1].replace(/（.*/,'')}　${b[0].toFixed(0)} km/s`; }
+function draw(){ ctx.clearRect(0,0,900,860); ctx.font='16px '+css('--f-body'); for(const [r,n] of [[100,'地球'],[520,'木星']]){ ctx.strokeStyle=css('--cone'); ctx.globalAlpha=.6; ctx.lineWidth=1.3; ctx.beginPath(); ctx.arc(600,430,r*S,0,7); ctx.stroke(); ctx.globalAlpha=1; txt(n,600-r*S*.8-6,430-r*S*.6-4,'--muted','right'); }
+  O.forEach((o,i)=>{ line(o.f,P,o.c,2.2,.75); line(o.b,P,o.c,2.2,.75); dot(44,350+i*32,5,o.c); txt(o.n,58,356+i*32,o.c); }); dot(600,430,10,'--sun'); O.forEach(o=>dot(...P(...at(o)),7,o.c)); txt('↑ 出ていく',770,40,'--muted'); txt('↑ 入ってくる',770,835,'--muted'); }
+(function loop(){ if(playing){ t+=+$('speed').value*.25; if(t>330) t=-330; read(); } draw(); requestAnimationFrame(loop); })(); read(); window.__set=v=>{playing=false;t=v;read();}; window.__chk=()=>O.map(o=>[o.n,o.f.length-1]);
+</script>
+</body></html>

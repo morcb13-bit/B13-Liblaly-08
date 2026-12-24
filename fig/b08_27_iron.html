@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図27-1　ケイ素の燃焼は、ニッケル 56 で止まる</title>
+<meta name="claude:search" content="重い星の芯で、ケイ素から鉄の仲間ができるようすを見せる動く図。光が当たってヘリウムの原子核がはがれ、別の核につながると光を出して軽くなる。実測の質量だけで走らせると、ヘリウム 14 個ぶんのニッケル 56 に集まって止まる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#bar{flex:1 1 220px;width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px"><h1>図27-1　ケイ素の燃焼は、ニッケル 56 で止まる</h1><div class="sub">規則だけの模型。重さは実測の質量、光の強さは見やすく選んだ値</div></header>
+  <div class="stage">
+    <style>.gl{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden}.gl canvas{position:absolute;aspect-ratio:auto}#cv{left:0;top:9%;width:61%;height:81.3%}#ov{inset:0;width:100%;height:100%;touch-action:none;cursor:grab}</style><div class="gl"><canvas id="cv" width="1170" height="1170"></canvas><canvas id="ov" width="960" height="720"></canvas></div>
+    <div class="ctrl"><button id="play">止める</button><button id="one">一歩だけ</button><button id="again">はじめから</button><button id="ctl">軽くなる分を同じにする（対照）</button><button id="cold">光を弱くする（対照）</button></div><div class="ctrl"><label>速さ <input id="speed" type="range" min="1" max="10" value="4"></label></div>
+    <div class="read"><div class="cell"><div class="k">光 1 個の平均</div><div class="v" id="r1">—</div></div><div class="cell"><div class="k">はがれた</div><div class="v" id="r2">—</div></div><div class="cell"><div class="k">つながった</div><div class="v" id="r3">—</div></div><div class="cell"><div class="k">ニッケル 56</div><div class="v" id="r4">—</div></div></div>
+  </div>
+  <section class="desc">
+    <p>ひとかたまりが、一つの原子核である。いちばん小さいギャスケット 4 個の組がヘリウムの原子核（陽子 2・中性子 2）で、それが何個つながっているかで元素が決まる。はじめは、どれもヘリウム 7 個ぶんのケイ素 28 である。途中で空く所は、ヘリウムまでばらばらになり、ほかの核の材料になった核の跡である。</p>
+    <p>規則は三つである。（1）光が当たり、持っている分が足りれば、ヘリウムを 1 個はがす。（2）はがれたヘリウムは、つながると軽くなる相手につながり、軽くなった分を光にして出す。（3）光どうしが出会うと、少ないほうが倍になり、多いほうがその分だけ減る。</p>
+    <div class="eq">重さ ＋ 中の光 ＋ 出ていった光 ＝ はじめ ＋ 縮んで落ちた分（毎歩、差 0）</div>
+    <p>「ニッケル 56 で止まれ」という規則はない。ニッケル 56 からヘリウムをはがすには 8,001 keV が要るのに、もう一つ足しても 2,692 keV しか軽くならない。ニッケル 56 ははがれにくく、その先はすぐにはがれるので、ここに集まる。ニッケル 56 は、このあと二度裏返って鉄 56 になる。</p>
+    <p class="note">図の操作：「軽くなる分を同じにする」と、止まる所がなくなり、図の端まで重くなる。「光を弱くする」と、はがれないので何も始まらない。重さは AME2020 の質量表の整数（keV）である。光の平均 2,000 keV は、短い歩数で進むように選んだ値で、実際の星の芯（数百 keV）より強い。＋の電気の押し返しと、陽子や中性子のばらばらのやり取りは入れていない。ヘリウムの並べ方は見せ方で、規則には使っていない。</p>
+  </section>
+</div>
+<script>
+// ==== 鉄で止まるオートマトン（整数の足し算・引き算・比較だけ。単位は keV）====
+// 原子核は、ヘリウム（陽子 2・中性子 2 の組）が k 個つながったもの。重さ W[k] は AME2020 の質量表（12C を 0 とした差）
+const W=[0,2425,4942,0,-4737,-7042,-13934,-21493,-26016,-30232,-34846,-37549,-42821,-48332,-53908,-54175,-54316,-54189],KM=17;
+class Pot{
+  // N 個のケイ素 28（k=7）、L 個の光、光 1 個あたりの平均のエネルギー T
+  constructor(o){Object.assign(this,{N:40,L:97,T:1500,W},o);this.n=[];for(let i=0;i<this.N;i++)this.n.push(7);this.a=0;this.g=new Array(this.L).fill(this.T);this.g[0]+=1;this.g[1]-=1;this.need=this.L*this.T;this.t=0;this.out=0;this.into=0;this.caps=0;this.brk=0;this.ev=[];this.start=this.mass()+this.need;}
+  mass(){let s=this.a*this.W[1];for(const k of this.n)if(k)s+=this.W[k];return s;}
+  bath(){return this.g.reduce((s,x)=>s+x,0);}
+  sep(k){return k===3?3*this.W[1]-this.W[3]:this.W[k-1]+this.W[1]-this.W[k];}          // k から 1 個はがすのに要る分（炭素は 3 個に割れる）
+  step(){const {n,g,L}=this,N=n.length;this.t++;this.ev.length=0;
+    // 光どうしが出会う：少ないほうが倍になり、多いほうがその分だけ減る（合計は変わらない）
+    const s=1+(this.t*13)%(L-1);for(let i=0,seen=new Uint8Array(L);i<L;i++){const j=(i+s)%L;if(seen[i]||seen[j])continue;seen[i]=seen[j]=1;const [p,q]=g[i]<=g[j]?[i,j]:[j,i];g[q]-=g[p];g[p]+=g[p];}
+    // 光が当たる：足りればヘリウムを 1 個はがす。使った分は光から引く
+    for(let i=0;i<N;i++){const k=n[i];if(k<3)continue;const j=(i*7+this.t*5)%L,c=this.sep(k);if(g[j]>=c){g[j]-=c;n[i]=k===3?0:k-1;this.a+=k===3?3:1;this.brk++;this.ev.push([i,-1,c]);}}
+    // はがれたヘリウムが当たる：つながって軽くなるなら、つながる。軽くなった分は光になって外へ出ていく
+    for(let m=this.a,u=0;u<m;u++){const i=(u*11+this.t*3)%N,k=n[i];if(k<3||k>=KM)continue;const e=this.W[k]+this.W[1]-this.W[k+1];if(e>0){n[i]=k+1;this.a--;this.out+=e;this.caps++;this.ev.push([i,1,e]);}}
+    // 使われた分は、星が縮んで落ちた分から足す
+    let d=this.need-this.bath();this.into+=d;for(let i=0;d>0;i=(i+1)%L){const x=Math.min(d,(this.T>>2)+1);g[(i*5+this.t)%L]+=x;d-=x;}}
+  ok(){return this.mass()+this.bath()+this.out===this.start+this.into;}
+  hist(){const h=new Array(KM+1).fill(0);for(const k of this.n)h[k]++;h[1]=this.a;return h;}
+}
+// ---- 画面に描く道具（ここだけ小数。位置はオートマトンの整数をそのまま使い、途中の動きは作らない）----
+const cv=document.getElementById('cv'),ov=document.getElementById('ov'),ctx=ov.getContext('2d'),$=i=>document.getElementById(i);
+const gl=cv.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function prog(v,f){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o);}gl.linkProgram(p);return p;}
+const PT=prog(`attribute vec3 p,n,c;attribute float a;uniform mat4 M;varying vec3 vn,vc;varying float va;void main(){vn=n;vc=c;va=a;gl_Position=M*vec4(p,1.);}`,
+`precision mediump float;varying vec3 vn,vc;varying float va;uniform vec3 L;void main(){float d=dot(normalize(vn),normalize(L))*.5+.5;gl_FragColor=vec4(vc*(.5+.58*d),va);}`);
+const TB=new Float32Array(400000*10);let nt=0;const bT=gl.createBuffer();
+function tri(a,b,c,o,col){const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1,sg=(n[0]*(a[0]-o[0])+n[1]*(a[1]-o[1])+n[2]*(a[2]-o[2]))<0?-1/l:1/l;for(const p of [a,b,c]){const k=nt++*10;TB[k]=p[0];TB[k+1]=p[1];TB[k+2]=p[2];TB[k+3]=n[0]*sg;TB[k+4]=n[1]*sg;TB[k+5]=n[2]*sg;TB[k+6]=col[0];TB[k+7]=col[1];TB[k+8]=col[2];TB[k+9]=1;}}
+const mid=(p,q)=>p.map((v,i)=>(v+q[i])/2);
+// 正四面体 q（四つの頂点）を、角へ角へと割って描く
+function sier(q,lv,col){if(lv){for(let j=0;j<4;j++)sier(q.map(p=>mid(p,q[j])),lv-1,col);return;}const o=[0,1,2].map(i=>(q[0][i]+q[1][i]+q[2][i]+q[3][i])/4);for(const [i,j,k] of [[0,1,2],[0,1,3],[0,2,3],[1,2,3]])tri(q[i],q[j],q[k],o,col);}
+let yaw=.7,pit=.42,MVP,VD,R3,U3;
+function cam(ct,dist){const cp=Math.cos(pit),d=[cp*Math.cos(yaw),cp*Math.sin(yaw),Math.sin(pit)];VD=d;R3=[-Math.sin(yaw),Math.cos(yaw),0];U3=[-Math.sin(pit)*Math.cos(yaw),-Math.sin(pit)*Math.sin(yaw),cp];const E=ct.map((v,i)=>v+d[i]*dist),f=2.6,n=1,fa=200,F=d.map(v=>-v),dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];const z1=(fa+n)/(n-fa),z2=2*fa*n/(n-fa),t=[-dt(R3,E),-dt(U3,E),dt(F,E)];MVP=new Float32Array([f*R3[0],f*U3[0],-F[0]*z1,F[0],f*R3[1],f*U3[1],-F[1]*z1,F[1],f*R3[2],f*U3[2],-F[2]*z1,F[2],f*t[0],f*t[1],t[2]*z1+z2,-t[2]]);}
+function show(){const h=css('--panel');gl.viewport(0,0,cv.width,cv.height);const c=/^#/.test(h)?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255):[1,1,1];gl.clearColor(c[0],c[1],c[2],1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(PT);gl.bindBuffer(gl.ARRAY_BUFFER,bT);gl.bufferData(gl.ARRAY_BUFFER,TB.subarray(0,nt*10),gl.DYNAMIC_DRAW);let o=0;for(const [q,s] of [['p',3],['n',3],['c',3],['a',1]]){const l=gl.getAttribLocation(PT,q);if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,40,o*4);}o+=s;}gl.uniformMatrix4fv(gl.getUniformLocation(PT,'M'),false,MVP);gl.uniform3fv(gl.getUniformLocation(PT,'L'),[0,1,2].map(i=>VD[i]*.6+U3[i]*.9-R3[i]*.5));gl.drawArrays(gl.TRIANGLES,0,nt);nt=0;}
+function text(s,x,y,c='--ink',al='left',sz=16,b=''){ctx.font=`${b} ${sz}px ${css('--f-body')}`;ctx.textAlign=al;ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle=css('--panel');ctx.strokeText(s,x,y);ctx.fillStyle=/^[-]/.test(c)?css(c):c;ctx.fillText(s,x,y);}
+function line(a,b,c,w=1,d=[]){ctx.setLineDash(d);ctx.strokeStyle=css(c);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]);}
+// 核子のギャスケット：四つの角のうち三つがクオーク（明るい色が u、暗い色が d）、一つは空き
+const QC=[[[1,.45,.42],[.66,.14,.16]],[[.38,.78,.46],[.10,.45,.22]],[[.46,.62,1],[.16,.28,.72]]];
+function nucleon(q,n,id,lv=0){const c0=id%3;for(let j=1;j<4;j++){const c=j-1,dn=n?c!==c0:c===c0;sier(q.map(p=>mid(p,q[j])),lv,QC[c][dn?1:0]);}}
+// ---- 走らせる ----
+const NM=['','','','炭素','酸素','ネオン','マグネシウム','ケイ素','硫黄','アルゴン','カルシウム','チタン','クロム','鉄 52','ニッケル 56','亜鉛','ゲルマニウム','セレン'],SY=['','He','','C','O','Ne','Mg','Si','S','Ar','Ca','Ti','Cr','Fe','Ni','Zn','Ge','Se'];
+const FLAT=W.map((v,k)=>k<3?v:k===3?0:-(k-3)*4600);
+// ヘリウムを置く場所：面心立方の点。4 個で正四面体、10 個で一回り大きい正四面体、鏡向きの 4 個を足すと 14 個（並べ方は見せ方で、規則には使わない）
+const SITE=[[0,0,0],[0,1,1],[1,0,1],[1,1,0],[0,2,2],[2,0,2],[2,2,0],[1,1,2],[1,2,1],[2,1,1],[2,0,0],[0,2,0],[0,0,2],[2,2,2],[3,1,2],[3,2,1],[3,1,0]],TV=[[0,0,0],[0,1,1],[1,0,1],[1,1,0]];
+let S,mode=0,T=2000,play=true,acc=0,last=0,rest=0,avg,spin=0;
+function reset(){S=new Pot({N:30,L:89,T,W:mode?FLAT:W});avg=new Array(KM+1).fill(0);rest=0;}
+function step1(){S.step();const h=S.hist();for(let k=0;k<=KM;k++)avg[k]+=(h[k]-avg[k])/400;}
+yaw=0;pit=0;const D=26,PX=585;
+function draw(){cam([0,0,0],D);const ph=s=>[PX/2+PX/2*2.6*s[1]/D,65+PX/2-PX/2*2.6*s[2]/D],cy=Math.cos(spin),sy=Math.sin(spin),tl=.45,ct=Math.cos(tl),st=Math.sin(tl);
+  const pos=i=>[0,-8.3+3.2*(i%6),7.6-3.9*Math.floor(i/6)];const lab=[];
+  for(let i=0;i<30;i++){const k=S.n[i],o=pos(i);if(!k)continue;const m=[0,1,2].map(a=>SITE.slice(0,k).reduce((s,p)=>s+p[a],0)/k+.5),sc=.62;
+    const put=p=>{const x=(p[0]-m[0])*sc,y=(p[1]-m[1])*sc,z=(p[2]-m[2])*sc,X=x*cy-y*sy,Y=x*sy+y*cy;return [X*ct+z*st,o[1]+Y,o[2]-X*st+z*ct];};
+    for(let s=0;s<k;s++){const q=TV.map(v=>put(v.map((x,a)=>x+SITE[s][a])));for(let j=0;j<4;j++)nucleon(q.map(p=>mid(p,q[j])),j&1,s+j);}
+    lab.push([SY[k]+' '+4*k,o,k===14]);}
+  // この一歩に、出た光（紫）と当たった光（橙）。大きさは、持つ分が 2 倍になるごとに一段
+  for(const [i,d,e] of S.ev){const o=pos(i);let x=e,g=0;while(x>1){x=x>>1;g++;}const z=.03*g;sier([[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].map(v=>[1.6+v[0]*z,o[1]+1.15+v[1]*z,o[2]+1.1+v[2]*z]),2,d>0?[.70,.30,.86]:[1,.55,.1]);}
+  show();ctx.clearRect(0,0,960,720);
+  for(const [s,o,b] of lab){const [x,y]=ph(o);text(s,x,y+62,b?'--hyp':'--muted','center',12.5,b?'700':'');}
+  text('ケイ素 28 が 30 個から（'+S.t.toLocaleString('en-US')+' 歩）',24,32,'--ink','left',17,'600');text(mode?'対照：つなぐたびに軽くなる分を、どれも同じにしてある':'つなぐと軽くなる分は、実測の質量の差',24,55,mode?'--hyp':'--muted','left',14);
+  text('■ 出た光',24,690,'#a03fcb','left',14.5,'600');text('■ 当たって、はがした光',110,690,'#c96a00','left',14.5,'600');text('はがれて飛んでいるヘリウム '+S.a+' 個',300,690,'--ink','left',14.5);
+  const x0=690,x1=930,y0=62,dy=25;text('いまの内訳（400 歩ならし）',600,34,'--ink','left',16,'600');
+  for(let k=3;k<=KM;k++){const y=y0+(k-3)*dy,v=avg[k];text(SY[k]+' '+4*k,x0-10,y+14,k===14?'--hyp':'--ink','right',13.5,k===14?'700':'');ctx.fillStyle=css(k===14?'--hyp':'--ell');ctx.globalAlpha=.8;ctx.fillRect(x0,y+2,(x1-x0)*v/30,16);ctx.globalAlpha=1;if(v>=.5)text(v.toFixed(0),x0+(x1-x0)*v/30+6,y+15,'--muted','left',12.5);}
+  text('エネルギーの勘定（keV、整数）',600,476,'--ink','left',16,'600');const f=v=>v.toLocaleString('en-US'),rows=[['縮んで落ちた分',S.into],['出ていった光',S.out],['中の光',S.bath()],['重さの変わり',S.mass()-(S.start-S.need)]];rows.forEach(([s,v],i)=>{text(s,600,504+i*25,'--muted','left',14);text(f(v),930,504+i*25,'--ink','right',14.5);});
+  text('差',600,622,'--ink','left',16,'600');text(String(S.mass()+S.bath()+S.out-S.start-S.into),930,622,S.ok()?'--grn':'--hyp','right',22,'700');
+  $('r1').textContent=T.toLocaleString('en-US')+' keV';$('r2').textContent=S.brk.toLocaleString('en-US')+' 回';$('r3').textContent=S.caps.toLocaleString('en-US')+' 回';$('r4').textContent=S.n.filter(k=>k===14).length+' 個';}
+function loop(t){const dt=Math.min(.1,(t-last)/1000);last=t;if(!window.__hold){spin+=dt*.35;if(play&&S.t<20000){acc+=dt*(+$('speed').value)**3*1.6;let k=Math.min(400,Math.floor(acc));acc-=Math.floor(acc);while(k-->0&&S.t<20000)step1();}else if(play){rest+=dt;if(rest>10)reset();}draw();}requestAnimationFrame(loop);}
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'止める':'再生';};$('one').onclick=()=>{play=false;$('play').textContent='再生';step1();};$('again').onclick=reset;
+$('ctl').onclick=()=>{mode=1-mode;$('ctl').textContent=mode?'実測の質量に戻す':'軽くなる分を同じにする（対照）';reset();};$('cold').onclick=()=>{T=T===2000?100:2000;$('cold').textContent=T===100?'光を強くする':'光を弱くする（対照）';reset();};
+reset();window.__run=k=>{window.__hold=true;while(k-->0)step1();draw();return [S.t,S.hist().join(' '),S.ok()];};requestAnimationFrame(loop);
+</script>
+</body>
+</html>

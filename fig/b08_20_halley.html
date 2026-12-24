@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図20-1　ハレー彗星は、細長い楕円を 75 年で一周する</title>
+<meta name="claude:search" content="ハレー彗星が太陽のそばを速く、海王星の外をゆっくり進み、1986 年から 2061 年まで一周する様子を、整数の楕円と面積の時計で描く動く図。周期彗星、ケプラーの第2法則、放物線。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図20-1　ハレー彗星は、細長い楕円を 75 年で一周する</h1>
+    <div class="sub">近日点 0.59 AU、遠日点 35.14 AU の整数だけで決まる楕円を一周歩き、掃いた面積で日付を数える</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="900" height="560" style="aspect-ratio:900/560"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="v-all" class="on">全体</button><button id="v-near">太陽のそば（放物線と比べる）</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">日付</div><div class="v" id="r-d">—</div></div>
+      <div class="cell"><div class="k">太陽からの距離</div><div class="v" id="r-r">—</div></div>
+      <div class="cell"><div class="k">いる場所</div><div class="v" id="r-w">—</div></div>
+      </div>
+  </div>
+  <section class="desc">
+    <p>黄色が太陽、赤い線がハレー彗星の道、黒い点が彗星。右の太陽のそばは数か月で駆け抜け、左の海王星の外側では何十年もかけて折り返す。75 年のうち半分は、太陽から 29.5 AU より遠くにいる。</p>
+    <div class="eq">太陽から 1 AU より内側にいるのは 78 日、海王星の軌道より外側にいるのは約 35 年</div>
+    <p>「太陽のそば」に替えると、同じ近日点を持つ放物線（橙）を重ねて見られる。地球の軌道の中では、楕円と放物線はほとんど見分けがつかない。</p>
+    <p class="note">図の操作：既定で再生し、1986 年 2 月 9 日の近日点から 2061 年 7 月 28 日の次の近日点まで進む。道は 1/100 AU の格子の上を 8 近傍で歩いた 7,374 歩、日付は掃いた面積を足して数えたもの（ha_test.py と同じ）。惑星の軌道は円とし、彗星の軌道の傾き（惑星と逆回り）は省いて、近日点を右にそろえた。日付への換算と画面への置き方だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let playing=true; $('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+const dot=(x,y,r,c)=>{ctx.fillStyle=css(c);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}, txt=(s,x,y,c='--muted',a='left')=>{ctx.fillStyle=css(c);ctx.textAlign=a;ctx.fillText(s,x,y);};
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+// 近日点 q と e = m/n の整数で決まる一本の式 n·R = q(n+m) − m·X を、8 近傍で歩く
+function walk(q,m,n,Rmax,sg=1){ const G=X=>q*(n+m)-m*X,F=(X,Y)=>n*n*(X*X+Y*Y)-G(X)*G(X); let X=q,Y=0,prev=null; const p=[[X,Y]];
+  for(let k=0;k<60000;k++){ const tx=-2*n*n*Y*sg,ty=(2*n*n*X+2*G(X)*m)*sg; let b=null;
+    for(const [dx,dy] of N8){ const d=dx*tx+dy*ty,x=X+dx,y=Y+dy; if(d<=0||(prev&&x===prev[0]&&y===prev[1])||G(x)<0) continue; const f=Math.abs(F(x,y)); if(!b||f<b.f||(f===b.f&&d>b.d)) b={f,d,x,y}; }
+    prev=[X,Y]; X=b.x; Y=b.y; p.push([X,Y]); if(k>10&&X===q&&Y===0) break; if(X*X+Y*Y>Rmax*Rmax) break; } return p; }
+// 掃いた面積の 2 倍を足し込む（時計）
+function clock(p){ const s=[0]; let a=0,m=0; for(let i=1;i<p.length;i++){ a+=p[i-1][0]*p[i][1]-p[i-1][1]*p[i][0]; m=Math.max(m,a); s.push(m); } return s; }
+const find=(s,v)=>{let l=0,h=s.length-1; while(h-l>1){const m=(l+h)>>1; s[m]<=v?l=m:h=m;} return l;};
+function line(p,P,c,w,al,n){ ctx.globalAlpha=al; ctx.strokeStyle=css(c); ctx.lineWidth=w; ctx.beginPath(); for(let i=0;i<(n??p.length);i++){const q=P(...p[i]); i?ctx.lineTo(...q):ctx.moveTo(...q);} ctx.stroke(); ctx.globalAlpha=1; }
+const H=walk(59,3455,3573,1e6),S=clock(H),T=S.at(-1),DAYS=27563,PB=walk(59,1,1,700),PB2=walk(59,1,1,700,-1);
+const PL=[['地球',100,'--earth'],['木星',520,'--par'],['土星',958,'--muted'],['天王星',1922,'--grn'],['海王星',3007,'--accent']]; let view='all',t=0;
+const SC=()=>view==='all'?.232:1.05, C=()=>view==='all'?[838,280]:[640,280], P=(X,Y)=>[C()[0]+X*SC(),C()[1]-Y*SC()];
+const now=()=>H[find(S,t/DAYS*T)];
+function read(){ const [x,y]=now(),r=Math.hypot(x,y)/100,d=new Date(Date.UTC(1986,1,9)+Math.floor(t)*864e5); $('r-d').textContent=`${d.getUTCFullYear()} 年 ${d.getUTCMonth()+1} 月`; $('r-r').textContent=r.toFixed(2)+' AU'; $('r-w').textContent=r<1?'地球の軌道の内側':r<5.2?'地球と木星のあいだ':r<9.58?'木星と土星のあいだ':r<19.22?'土星と天王星のあいだ':r<30.07?'天王星と海王星のあいだ':'海王星の外側'; ['all','near'].forEach(v=>$('v-'+v).classList.toggle('on',v===view)); }
+function draw(){ ctx.clearRect(0,0,900,560); ctx.font='15px '+css('--f-body'); const [cx,cy]=C();
+  for(const [n,r,c] of PL){ ctx.strokeStyle=css(c); ctx.globalAlpha=.55; ctx.lineWidth=1.3; ctx.beginPath(); ctx.arc(cx,cy,r*SC(),0,7); ctx.stroke(); ctx.globalAlpha=1; const a=view==='all'?Math.PI*(r>1500?.88:r>700?.8:.7):Math.PI*.68, q=[cx+r*SC()*Math.cos(a),cy-r*SC()*Math.sin(a)]; if(view==='all'?r>300:r<600) txt(n,q[0]-6,q[1]-6,c,'right'); }
+  if(view==='near'){ line(PB,P,'--par',4,.6); line(PB2,P,'--par',4,.6); txt('放物線',P(-330,330)[0],70,'--par','right'); }
+  line(H,P,'--hyp',2.2,1); dot(cx,cy,view==='all'?7:11,'--sun'); txt('太陽',cx+12,cy+26,'--ink');
+  dot(...P(...now()),7,'--ink'); if(view==='all'){ const i=H[find(S,14925/DAYS*T)],q=P(...i); ctx.strokeStyle=css('--hyp'); ctx.lineWidth=2; ctx.beginPath(); ctx.arc(...q,12,0,7); ctx.stroke(); txt('2026 年 12 月の位置',q[0]+20,q[1]+6,'--hyp'); } }
+(function loop(){ if(playing){ const r=Math.hypot(...now()); t+=+$('speed').value*(view==='near'?(r<800?.35:60):9); if(t>=DAYS) t=0; read(); } draw(); requestAnimationFrame(loop); })();
+['all','near'].forEach(v=>$('v-'+v).onclick=()=>{view=v;t=v==='near'?DAYS-900:0;read();}); read(); window.__chk=()=>[H.length-1,S.filter((_,i)=>i&&Math.hypot(...H[i-1])<=100).length]; window.__set=(v,d)=>{view=v;t=d;playing=false;read();};
+</script>
+</body></html>

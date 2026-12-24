@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図19-2　トロヤ群は L4・L5 のまわりを揺れながらとどまる</title>
+<meta name="claude:search" content="木星と一緒に回りながら見ると、トロヤ群の小惑星が L4・L5 のまわりを大きく揺れてとどまる。整数の曲線を歩くオートマトンで描く動く図。おたまじゃく型軌道、馬蹄型軌道、ラグランジュ点、三体問題。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図19-2　トロヤ群は L4・L5 のまわりを揺れながらとどまる</h1>
+    <div class="sub">木星を右に止めて、一緒に回りながら見た図。曲線 393ξ²σ + 200σ³ − 400000cσ + 4·10¹¹ = 0 の上を、格子点から格子点へ一歩ずつ歩く</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="900" height="780" style="aspect-ratio:900/780"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="c1520">小さく揺れる</button><button id="c1800">大きく揺れる</button><button id="c2200">もっと大きく</button><button id="c2490">境目の手前</button><button id="c2600">境目を越える</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">木星との角度（太陽から見て、端から端）</div><div class="v" id="r-a">—</div></div>
+      <div class="cell"><div class="k">一周の歩数</div><div class="v" id="r-n">—</div></div>
+      <div class="cell"><div class="k">一往復の時間</div><div class="v" id="r-t">—</div></div>
+      <div class="cell"><div class="k">とどまるか</div><div class="v" id="r-e">—</div></div>
+      </div>
+  </div>
+  <section class="desc">
+    <p>黄色が太陽、緑が木星。赤い点は L4 の側のトロヤ群、青い点は L5 の側のトロヤ群で、数字の c が大きいほど大きく揺れる。木星の前を行く赤い点は、木星に追いつかれそうになると後ろへ引かれ、内側の軌道へ落ちる。内側は速く回るので、前へ逃げていく。遠くまで行くと外側の軌道へ移り、回るのが遅れて、また木星に近づく。木星の後ろを行く青い点では、内と外が入れ替わる。</p>
+    <div class="eq">c &lt; 2500：L4 か L5 を回って出発点へ戻る　　c ＝ 2500：境目　　c &gt; 2500：太陽の反対側を越え、L4 と L5 の両方を回る</div>
+    <p>境目の手前でも、木星に 24°より近づくことはない。真ん中の L4・L5 では、σ ＝ 1000、つまり木星からの距離と太陽からの距離が同じになる。</p>
+    <p class="note">図の操作：既定で再生し、ボタンで揺れの大きさ c を替える。σ は木星からの距離（太陽と木星の距離を 1000 とした弦の長さ）、ξ は木星の軌道からのずれ（20000 分の 1）。曲線の式は、木星の一年で平均した三体問題の式（知識）を整数に直したもの。歩く計算は整数だけで、一往復の時間、画面への置き方（内外のずれを 3 倍に拡大）だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let playing=true; $('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+const dot=(x,y,r,c)=>{ctx.fillStyle=css(c);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}, txt=(s,x,y,c='--muted',a='left')=>{ctx.fillStyle=css(c);ctx.textAlign=a;ctx.fillText(s,x,y);};
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]], CS=[1520, 1800, 2200, 2490, 2600];
+function walk(c){ const F=(s,x)=>393*x*x*s+200*s*s*s-400000*c*s+4e11; let s=1000; while(s>1&&F(s-1,0)<=0) s--; if(Math.abs(F(s-1,0))<Math.abs(F(s,0))) s--; const s0=s; let x=0,prev=null; const p=[[s,0]];
+  for(let i=0;i<20000;i++){ const ts=786*x*s, tx=-(393*x*x+600*s*s-400000*c); let b=null; for(const [ds,dx] of N8){ const d=ds*ts+dx*tx,a=s+ds,y=x+dx; if(d<=0||(prev&&a===prev[0]&&y===prev[1])) continue; const f=Math.abs(F(a,y)); if(!b||f<b.f||(f===b.f&&d>b.d)) b={f,d,a,y}; }
+    prev=[s,x]; s=b.a; x=b.y; p.push([s,x]); if(s>=2000) return {p,open:true}; if(i>10&&s===s0&&x===0) return {p,open:false}; } }
+// ここから下は観察者側の表示：弦の長さを角度に、ずれを太陽からの距離に直す。ξ は内側を正とする
+const ang=s=>2*Math.asin(s/2000), MU=1/1048;
+const O={}; for(const c of CS){ const w=walk(c); let q=w.p.map(([s,x])=>[ang(s),x/20000]); if(w.open){ const m=q.map(([a,x])=>[2*Math.PI-a,x]).reverse(); const h=q.concat(m.slice(1)); q=h.concat(h.slice(0,-1).reverse().map(([a,x])=>[a,-x])); }
+  const T=[0]; for(let i=1;i<q.length;i++){ const a=(q[i][0]+q[i-1][0])/2,x=(q[i][1]+q[i-1][1])/2,s=2*Math.sin(a/2),va=1.5*x,vx=-2*MU*(s-1/(s*s))*Math.cos(a/2),da=q[i][0]-q[i-1][0],dx=(q[i][1]-q[i-1][1]); T.push(T[i-1]+Math.max(0,(da*va+400*dx*vx)/(va*va+400*vx*vx))); }
+  O[c]={q,T,open:w.open,n:w.open?(w.p.length-1)*4:w.p.length-1,years:T[T.length-1]/2/Math.PI}; }
+const R=285, P=(a,x,sg=1)=>[430+R*(1-3*x)*Math.cos(a),390-sg*R*(1-3*x)*Math.sin(a)]; let c=1800,t=0; const D=a=>(a*180/Math.PI).toFixed(1);
+function read(){ const o=O[c],A=o.q.map(e=>e[0]); $('r-a').textContent=o.open?`${D(Math.min(...A))}° 〜 ${D(Math.max(...A))}°（c = ${c}）`:`${D(Math.min(...A))}° 〜 ${D(Math.max(...A))}°（c = ${c}）`; $('r-n').textContent=`${o.n} 歩`; $('r-t').textContent=`木星の ${o.years.toFixed(1)} 年（約 ${Math.round(o.years*11.862)} 年）`; $('r-e').textContent=o.open?'L4 だけにはとどまらない':'とどまる'; CS.forEach(e=>$('c'+e).classList.toggle('on',e===c)); }
+function at(o,u){ let l=0,h=o.T.length-1; while(h-l>1){const m=(l+h)>>1; o.T[m]<=u?l=m:h=m;} return o.q[l]; }
+function curve(o,sg,col){ ctx.strokeStyle=css(col); ctx.lineWidth=2; ctx.globalAlpha=.8; ctx.beginPath(); o.q.forEach(([a,x],i)=>{const p=P(a,sg*x,sg); i?ctx.lineTo(...p):ctx.moveTo(...p);}); ctx.stroke(); ctx.globalAlpha=1; }
+function draw(){ ctx.clearRect(0,0,900,780); ctx.font='16px '+css('--f-body'); ctx.strokeStyle=css('--line'); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(430,390,R,0,7); ctx.stroke(); const o=O[c],s=[430,390],j=[430+R,390];
+  ctx.setLineDash([4,5]); ctx.strokeStyle=css('--cone'); ctx.beginPath(); for(const g of [1,-1]){ const l=P(Math.PI/3,0,g); ctx.moveTo(...s); ctx.lineTo(...l); ctx.lineTo(...j);} ctx.moveTo(...s); ctx.lineTo(...j); ctx.stroke(); ctx.setLineDash([]);
+  curve(o,1,'--hyp'); if(!o.open) curve(o,-1,'--ell');
+  dot(...s,15,'--sun'); txt('太陽',430,426,'--ink','center'); dot(...j,11,'--grn'); txt('木星',j[0]+20,396,'--grn'); for(const g of [1,-1]){ const l=P(Math.PI/3,0,g); dot(...l,4,'--ink'); const m=P(Math.PI/3,.09,g); txt(g>0?'L4':'L5',m[0],m[1]+5,'--ink','center'); }
+  const [a,x]=at(o,t); dot(...P(a,x),8,'--hyp'); if(!o.open) dot(...P(a,-x,-1),8,'--ell'); txt('木星の進む向き ↑',j[0]+12,340,'--muted'); }
+(function loop(){ if(playing){ const o=O[c]; t+=+$('speed').value*.045; if(t>o.T[o.T.length-1]) t=0; } draw(); requestAnimationFrame(loop); })();
+CS.forEach(e=>$('c'+e).onclick=()=>{c=e;t=0;read();}); read(); window.__chk=()=>CS.map(e=>[e,O[e].n,O[e].years,O[e].open]); window.__set=(e,f)=>{c=e;t=O[e].T.at(-1)*f;playing=false;read();};
+</script>
+</body></html>

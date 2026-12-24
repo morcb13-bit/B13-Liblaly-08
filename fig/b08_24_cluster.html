@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図24-2　重い星から順に、主系列を離れる</title>
+<meta name="claude:search" content="同時に生まれた星の集まり（星団）の HR 図が、時間とともに変わる動く図。重い星ほど燃料を早く使い切り、主系列を上から順に離れて巨星になり、軽いものは白色矮星へ移る。残っている最も重い星の位置が、プレアデス星団・ヒアデス星団・M67 の年齢を示す時計になる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#bar{flex:1 1 220px;width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px"><h1>図24-2　重い星から順に、主系列を離れる</h1><div class="sub">寿命の目盛り ＝ 重さの目盛り − 明るさの目盛り</div></header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button data-n="-75">プレアデス</button><button data-n="-47">ヒアデス</button><button data-n="-18">M67</button><button data-n="5">宇宙の年齢</button><label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label></div><div class="ctrl"><input id="bar" type="range" min="-160" max="5" value="-160" aria-label="時間"></div>
+    <div class="read"><div class="cell"><div class="k">生まれてからの時間</div><div class="v" id="r1">—</div></div><div class="cell"><div class="k">残っている最も重い星</div><div class="v" id="r2">—</div></div><div class="cell"><div class="k">主系列を離れた星</div><div class="v" id="r3">—</div></div><div class="cell"><div class="k">この年齢の星団</div><div class="v" id="r4">—</div></div></div>
+  </div>
+  <section class="desc">
+    <p>同時に生まれた 248 個の星を、主系列に並べて始める。星の燃料は重さぶんあり、一刻みごとに明るさぶん減る。2 倍を 12 に割った目盛りで書くと、割り算は引き算になる。</p>
+    <div class="eq">寿命の目盛り ＝ 重さの目盛り − 明るさの目盛り（0 が太陽の 100 億年）</div>
+    <p>重い星は燃料も多いが、明るさはそれよりずっと大きく増えるので、先に尽きる。主系列は、左上の端から順にほどけていく。残っている最も重い星の位置（太い横線）を見れば、集まりの年齢がわかる。</p>
+    <p>離れた星は巨星になり、軽いものは白色矮星へ移る。重いものは輪を残して消える（超新星、第27章）。宇宙の年齢まで進めても、太陽の 0.8 倍より軽い星は、まだ一つも尽きていない。</p>
+    <p class="note">図の操作：既定で時間を進め、星団の年齢で少し止まる。ボタンか帯で時間を選べる。時間は 2 倍ごとに同じ歩幅で進む。主系列を離れる時刻は、整数の目盛りの引き算と比較だけで決めている。17 個の代表値のあいだの星は、目盛りの上で間を埋めた。離れたあとの道すじと速さ、点の小さなばらつきは、見やすさのための描き方である。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const X0=96,X1=920,Y0=34,Y1=640;
+// 表面の色（観察者側の表示。温度の目盛りから、赤 → 橙 → 黄 → 白 → 青）
+const STOP=[[-17,196,58,40],[-8,224,96,40],[-3,238,150,50],[0,246,196,70],[4,246,226,150],[8,214,228,250],[18,142,180,250],[37,86,120,236]];
+function color(t){ let i=0; while(i<STOP.length-2&&t>STOP[i+1][0]) i++; const a=STOP[i],b=STOP[i+1],k=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))); return `rgb(${[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*k)).join()})`; }
+function text(s,x,y,c='--ink',al='left',sz=16,b=''){ ctx.font=`${b} ${sz}px ${css('--f-body')}`; ctx.textAlign=al; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle=css('--panel'); ctx.strokeText(s,x,y); ctx.fillStyle=css(c); ctx.fillText(s,x,y); }
+function line(a,b,c,w=1,d=[]){ ctx.setLineDash(d);ctx.strokeStyle=css(c);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]); }
+function dot(x,y,r,t,al=1){ ctx.globalAlpha=al;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=color(t);ctx.fill();ctx.strokeStyle=css('--ink');ctx.lineWidth=1;ctx.globalAlpha=al*.55;ctx.stroke();ctx.globalAlpha=1; }
+const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+const yL=l=>Y1-(l+168)/(168+252)*(Y1-Y0);            // 明るさの目盛り → 画面
+const xT=t=>X0+(42-t)/(42+22)*(X1-X0);                // 温度の目盛り → 画面（熱い星が左）
+function axisY(){ line([X0,Y0],[X0,Y1],'--line',1.5);line([X0,Y1],[X1,Y1],'--line',1.5);
+  for(const [v,s] of [[-159,'1/10000'],[-119,'1/1000'],[-79,'1/100'],[-39,'1/10'],[0,'1'],[40,'10'],[80,'100'],[120,'1000'],[160,'1万'],[199,'10万'],[239,'100万']]){ ctx.globalAlpha=.55;line([X0,yL(v)],[X1,yL(v)],'--line');ctx.globalAlpha=1; text(s,X0-8,yL(v)+5,'--muted','right',14);} text('明るさ（太陽 = 1）',X0-80,Y0-12,'--muted','left',15); }
+// ---- 整数の足し算だけの計算（目盛りは 2 倍を 12 に割った 1 目盛り）----
+const TAB=[[79, 37, 235, 43], [61, 32, 209, 39], [50, 28, 171, 34], [32, 18, 115, 23], [20, 10, 75, 15], [12, 6, 51, 9], [9, 3, 31, 4], [4, 2, 15, 3], [1, 0, 4, 0], [0, 0, 0, 0], [-2, -1, -5, -2], [-5, -2, -16, -3], [-7, -5, -32, -6], [-9, -8, -46, -12], [-33, -11, -103, -30], [-44, -14, -136, -39], [-47, -17, -151, -42]];     // 主系列 17 個の [質量, 温度, 明るさ, 半径] の目盛り（hr_test.py の値）
+// 燃料は重さぶん、減り方は明るさぶん。寿命の目盛り ＝ 質量の目盛り − 明るさの目盛り（0 が太陽の 100 億年）
+const ST=[]; let sd=5; const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+for(let i=0;i<TAB.length-1;i++){ const n=i<3?6:i<8?14:20; for(let j=0;j<n;j++){ const v=[0,1,2,3].map(q=>Math.round(TAB[i][q]+(TAB[i+1][q]-TAB[i][q])*j/n)); ST.push({m:v[0],t:v[1],l:v[2],r:v[3],life:v[0]-v[2],jx:(rnd()-.5)*1.6,jy:(rnd()-.5)*7}); } }
+const MARK=[[-75,'プレアデス星団','1.35 億年'],[-47,'ヒアデス星団','6.8 億年'],[-18,'M67','37 億年'],[5,'宇宙の年齢','138 億年']];
+const N0=-160,N1=5;
+const alive=n=>ST.filter(s=>s.life>n);
+// ---- 観察者側の表示 ----
+let n=N0,play=true,last=0,wait=0,seen=0;
+const yr=n=>1e10*2**(n/12), fy=y=>y>=1e8?(y/1e8).toFixed(y>=1e9?0:1)+' 億年':Math.round(y/1e4).toLocaleString('en-US')+' 万年';
+function draw(){ ctx.clearRect(0,0,960,720); axisY();
+  for(const [T,s] of [[37,'50,000'],[28,'30,000'],[9,'10,000'],[4,'7,500'],[0,'5,780'],[-7,'4,000'],[-12,'3,000']]){ line([xT(T),Y1],[xT(T),Y1+6],'--muted');text(s,xT(T),Y1+24,'--muted','center',14);} text('← 熱い（青）　　　表面の温度（K）　　　冷たい（赤）→',(X0+X1)/2,Y1+52,'--muted','center',16);
+  text('巨星',xT(-15),yL(150),'--hyp','center',18,'600');text('白色矮星',xT(20),yL(-120),'--ell','center',18,'600');
+  // もとの主系列
+  ctx.strokeStyle=css('--grn');ctx.globalAlpha=.35;ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.beginPath();TAB.forEach((s,i)=>i?ctx.lineTo(xT(s[1]),yL(s[2])):ctx.moveTo(xT(s[1]),yL(s[2])));ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  for(const s of ST){ const x=s.t+s.jx,y=s.l+s.jy,u=(n-s.life)/9,r=Math.max(3.4,6+s.r*.07);
+    if(u<=0){dot(xT(x),yL(y),r,s.t);continue;}
+    const gx=-9-s.jx,gy=Math.max(s.l+18,95+s.jy*4);
+    if(u<1){const q=ease(u);const tt=x+(gx-x)*q;dot(xT(tt),yL(y+(gy-y)*q),r+q*(14-r*.4),tt);}
+    else if(s.m<36){ if(u<1.5)dot(xT(gx),yL(gy),14*(1-(u-1)*.6),gx); else {const w=Math.min(1,(u-1.5)/.7),c=Math.max(0,u-2.2),tx=gx+(26-gx)*ease(w)-Math.min(21,c*4.5),ly=gy+(-60-gy)*ease(w)-Math.min(80,c*17);dot(xT(tx),yL(ly),w<1?9-5*w:4,tx);} }
+    else if(u<1.5){ const w=(u-1)*2;ctx.globalAlpha=1-w;ctx.strokeStyle=css('--hyp');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(xT(gx),yL(gy),14+w*60,0,7);ctx.stroke();ctx.globalAlpha=1; } }
+  const A=alive(n),top=A[0];
+  for(const [m,s,a] of MARK) if(n>=m){ const t=alive(m)[0],x=xT(t.t),y=yL(t.l); line([x-10,y],[x-86,y-16],'--accent',1.5); text(s,x-90,y-24,'--accent','right',16,'600');text(a,x-90,y-5,'--accent','right',14); }
+  line([xT(top.t)-13,yL(top.l)],[xT(top.t)+13,yL(top.l)],'--accent',3);
+  const M=2**(top.m/12); {const q=MARK.find(m=>m[0]===n);$('r1').textContent=q?q[2]:fy(yr(n));} $('r2').textContent='太陽の '+(M>=10?Math.round(M):M.toFixed(1))+' 倍'; $('r3').textContent=(ST.length-A.length)+' ／ '+ST.length+' 個'; const e=MARK.filter(m=>m[0]<=n).pop(); $('r4').textContent=e?e[1]+'（'+e[2]+'）':'生まれたばかり'; if(document.activeElement!==$('bar'))$('bar').value=n; }
+function loop(t){ const dt=Math.min(.05,(t-last)/1000); last=t; if(!window.__hold){ if(play){ if(wait>0)wait-=dt; else { const p=n; n+=dt*8*(+$('speed').value/5); const h=MARK.find(m=>p<m[0]&&n>=m[0]); if(h){n=h[0];wait=h[0]===N1?5:1.6;} else if(p>=N1)n=N0; } } draw(); } requestAnimationFrame(loop); }
+$('play').onclick=()=>{play=!play;$('play').textContent=play?'止める':'再生';};
+$('bar').oninput=e=>{n=+e.target.value;wait=0;play=false;$('play').textContent='再生';};
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{n=+b.dataset.n;play=false;$('play').textContent='再生';});
+window.__at=v=>{window.__hold=true;n=v;draw();}; window.__chk=()=>MARK.map(m=>[m[1],(2**(alive(m[0])[0].m/12)).toFixed(2)]);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

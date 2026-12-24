@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図22-1　海王星の軌道から、太陽系の果てまで引いていく</title>
+<meta name="claude:search" content="海王星の軌道から、冥王星、エリス、セドナ、オールトの雲まで、13 倍ずつの番地の輪を重ねながら視野を広げていく動く図。太陽系の大きさ、太陽系外縁天体。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図22-1　海王星の軌道から、太陽系の果てまで引いていく</h1>
+    <div class="sub">点線の輪は 13 倍ずつの番地の境目。42 番地から 46 番地の手前まで、視野を広げていく</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="900" height="900" style="aspect-ratio:900/900"></canvas>
+    <div class="ctrl"><button id="play">止める</button><label>視野 <input id="zoom" type="range" min="0" max="1000" value="0"></label><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">視野の半径</div><div class="v" id="r-w">—</div></div>
+      <div class="cell"><div class="k">光で行くと</div><div class="v" id="r-l">—</div></div>
+      <div class="cell"><div class="k">見えている番地</div><div class="v" id="r-k">—</div></div>
+      </div>
+  </div>
+  <section class="desc">
+    <p>黄色が太陽。はじめは海王星の軌道が画面いっぱいにあり、視野を広げると、冥王星、エリス、セドナの細長い楕円が順に現れて、すぐに小さな点に縮む。最後の細い線は、オールトの雲から太陽のそばまで落ちてくる彗星の道である。</p>
+    <div class="eq">海王星の軌道 42 番地　→　ヘリオポーズ・ボイジャー 1 号・セドナの遠日点 43 番地　→　オールトの雲 44〜45 番地　→　最寄りの恒星 46 番地</div>
+    <p>遠くまで行く道ほど細くなる。いちばん外の彗星の道は、線にしか見えない。</p>
+    <p class="note">図の操作：既定で視野を広げ、端まで行くと戻る。「視野」を動かすと好きな広さで止まる。番地の境目はプランク長を 13 倍していった整数の表（oc_test.py）。この図の楕円は格子を歩かせず、近日点と遠日点から形だけを描いた。楕円の向きは見分けやすいように並べたもので、実際の向きではない。画面への置き方は小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let playing=true; $('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+const dot=(x,y,r,c)=>{ctx.fillStyle=css(c);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}, txt=(s,x,y,c='--muted',a='left')=>{ctx.fillStyle=css(c);ctx.textAlign=a;ctx.fillText(s,x,y);};
+const OBJ=[["ハレー彗星", 0.59, 35.14, "--hyp", 180], ["冥王星", 29.66, 49.31, "--accent", 60], ["エリス", 38.3, 97.5, "--grn", 300], ["2023 KQ14", 65.9, 438, "--par", 250], ["セドナ", 76.2, 937, "--ell", 110], ["2017 OF201", 44.9, 1610, "--grn", 20], ["レレアクホヌア", 65, 2320, "--hyp", 215], ["オールトの雲から来る彗星", 1, 100000, "--accent", 160]],ED=[[41, 0.507], [42, 6.594], [43, 85.733], [44, 1114.53], [45, 14488.896], [46, 188355.66]];
+let z=0,dir=1; const L0=Math.log(36),L1=Math.log(130000),view=()=>Math.exp(L0+(L1-L0)*z);
+function ell(q,Q,ang,c,s,w){ const a=(q+Q)/2*s,b=Math.sqrt(q*Q)*s,f=(Q-q)/2*s,t=ang*Math.PI/180; ctx.strokeStyle=css(c); ctx.lineWidth=w; ctx.beginPath(); ctx.ellipse(450+f*Math.cos(t),450-f*Math.sin(t),a,Math.max(b,.3),-t,0,7); ctx.stroke(); }
+const fmt=v=>v>=1000?Math.round(v/100)*100:Math.round(v);
+function read(){ const v=view(),h=v*499.005/3600; $('r-w').textContent=fmt(v).toLocaleString()+' AU'; $('r-l').textContent=h<48?h.toFixed(1)+' 時間':h<24*365?Math.round(h/24)+' 日':(h/24/365.25).toFixed(2)+' 年'; let k=40; for(const [e,r] of ED) if(r<=v) k=e; $('r-k').textContent=`${k} 番地まで`; }
+function draw(){ ctx.clearRect(0,0,900,900); ctx.font='16px '+css('--f-body'); const v=view(),s=430/v;
+  for(const [k,r] of ED){ const R=r*s; if(R<8||R>1200) continue; ctx.setLineDash([3,7]); ctx.strokeStyle=css('--cone'); ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(450,450,R,0,7); ctx.stroke(); ctx.setLineDash([]); if(R<440&&R>40) txt(`↑ ここから ${k} 番地（${fmt(r).toLocaleString()} AU）`,450,450-R-8,'--muted','center'); }
+  const R=30.07*s; if(R>3){ ctx.strokeStyle=css('--ink'); ctx.globalAlpha=.7; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(450,450,R,0,7); ctx.stroke(); ctx.globalAlpha=1; if(R>60) txt('海王星の軌道',450,450+R+20,'--ink','center'); }
+  for(const [n,q,Q,c,a] of OBJ){ const len=Q*s; if(len<14) continue; ctx.globalAlpha=len>4000?.35:1; ell(q,Q,a,c,s,n.startsWith('オールト')?2.5:2); const t=a*Math.PI/180,l=Math.min(len,400); if(len>70&&len<1500){ const x=450+l*Math.cos(t),y=450-l*Math.sin(t); txt(n,Math.max(80,Math.min(820,x)),y+(Math.sin(t)>0?-10:22),c,'center'); } ctx.globalAlpha=1; }
+  const V=173*s; if(V>25&&V<430){ const x=450+V*Math.cos(-.6),y=450-V*Math.sin(-.6); dot(x,y,5,'--ink'); txt('ボイジャー 1 号',x+10,y+5,'--ink'); } dot(450,450,6,'--sun'); }
+(function loop(){ if(playing){ z+=dir*+$('speed').value*.0004; if(z>1){z=1;dir=-1;} if(z<0){z=0;dir=1;} $('zoom').value=z*1000; read(); } draw(); requestAnimationFrame(loop); })();
+$('zoom').oninput=e=>{z=e.target.value/1000;playing=false;$('play').textContent='再生';read();}; read(); window.__set=v=>{playing=false;z=v;read();};
+</script>
+</body></html>

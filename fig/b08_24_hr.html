@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図24-1　くぼみの深さで並べると、主系列は立つ</title>
+<meta name="claude:search" content="恒星の HR 図（ヘルツシュプルング・ラッセル図）の動く図。横に表面の温度、縦に明るさをとると、主系列の星が斜めの帯に並ぶ。横を重さと半径の比、くぼみの深さに替えると、主系列は縦の細い帯に立ち、巨星は浅い側、白色矮星は深い側に離れる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --grn:#2f8f5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shape{font-family:var(--f-disp);font-weight:800;font-size:1.15rem}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+#bar{flex:1 1 220px;width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px"><h1>図24-1　くぼみの深さで並べると、主系列は立つ</h1><div class="sub">横を表面の温度から M / R に替える（主系列 17、巨星・超巨星 4、白色矮星 2）</div></header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="m0">温度で並べる（HR 図）</button><button id="m1">くぼみの深さで並べる</button><label>速さ <input id="speed" type="range" min="1" max="10" value="5"></label></div>
+    <div class="read"><div class="cell"><div class="k">いまの星</div><div class="v" id="r1">—</div></div><div class="cell"><div class="k">表面の温度 ／ 明るさ</div><div class="v" id="r2">—</div></div><div class="cell"><div class="k">重さ ／ 半径</div><div class="v" id="r3">—</div></div><div class="cell"><div class="k">くぼみの深さ M / R</div><div class="v" id="r4">—</div></div></div>
+  </div>
+  <section class="desc">
+    <p>一つの点が一つの星で、色は表面の温度を表す。はじめは、横に表面の温度、縦に明るさをとる。これが HR 図である。水素を燃やしている星は、左上から右下への斜めの帯（主系列）に並ぶ。右上には巨星、左下には白色矮星が離れている。</p>
+    <p>点線は、大きさが同じ星が乗る線である。明るさの目盛りは、半径の目盛りの 2 倍と、温度の目盛りの 4 倍を足したものになるので、線はどれも同じ傾きのまっすぐな線になる。</p>
+    <div class="eq">明るさの目盛り ＝ 半径の目盛り × 2 ＋ 温度の目盛り × 4</div>
+    <p>横を、くぼみの深さ M / R（重さを半径で割ったもの）に替えると、斜めの帯が立ち上がる。主系列の明るさは 32 段も開いているのに、深さは 3.5 段しか開かない（1 段は 2 倍）。巨星は浅い側へ、白色矮星は深い側へ離れたままである。</p>
+    <p class="note">図の操作：既定で二つの並べ方を行き来し、星を一つずつ選ぶ。ボタンで並べ方を止め、点を押すとその星を選ぶ。目盛りは、2 倍を 12 に割った 1 目盛りを単位に、整数のべき乗の比較だけで決めている（hr_test.py と同じ値）。点の大きさは、半径の目盛りに合わせてゆるやかに変えたもので、実際の比ではない。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const X0=96,X1=920,Y0=34,Y1=640;
+// 表面の色（観察者側の表示。温度の目盛りから、赤 → 橙 → 黄 → 白 → 青）
+const STOP=[[-17,196,58,40],[-8,224,96,40],[-3,238,150,50],[0,246,196,70],[4,246,226,150],[8,214,228,250],[18,142,180,250],[37,86,120,236]];
+function color(t){ let i=0; while(i<STOP.length-2&&t>STOP[i+1][0]) i++; const a=STOP[i],b=STOP[i+1],k=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))); return `rgb(${[1,2,3].map(j=>Math.round(a[j]+(b[j]-a[j])*k)).join()})`; }
+function text(s,x,y,c='--ink',al='left',sz=16,b=''){ ctx.font=`${b} ${sz}px ${css('--f-body')}`; ctx.textAlign=al; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle=css('--panel'); ctx.strokeText(s,x,y); ctx.fillStyle=css(c); ctx.fillText(s,x,y); }
+function line(a,b,c,w=1,d=[]){ ctx.setLineDash(d);ctx.strokeStyle=css(c);ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.setLineDash([]); }
+function dot(x,y,r,t,al=1){ ctx.globalAlpha=al;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=color(t);ctx.fill();ctx.strokeStyle=css('--ink');ctx.lineWidth=1;ctx.globalAlpha=al*.55;ctx.stroke();ctx.globalAlpha=1; }
+const ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k);};
+const yL=l=>Y1-(l+168)/(168+252)*(Y1-Y0);            // 明るさの目盛り → 画面
+const xT=t=>X0+(42-t)/(42+22)*(X1-X0);                // 温度の目盛り → 画面（熱い星が左）
+function axisY(){ line([X0,Y0],[X0,Y1],'--line',1.5);line([X0,Y1],[X1,Y1],'--line',1.5);
+  for(const [v,s] of [[-159,'1/10000'],[-119,'1/1000'],[-79,'1/100'],[-39,'1/10'],[0,'1'],[40,'10'],[80,'100'],[120,'1000'],[160,'1万'],[199,'10万'],[239,'100万']]){ ctx.globalAlpha=.55;line([X0,yL(v)],[X1,yL(v)],'--line');ctx.globalAlpha=1; text(s,X0-8,yL(v)+5,'--muted','right',14);} text('明るさ（太陽 = 1）',X0-80,Y0-12,'--muted','left',15); }
+// ---- 整数だけの計算（hr_test.py と同じ。目盛り n は 2^n ≤ x^12 の最大の n）----
+const RAW=[["主系列", "BI 253", 12000, 100000, 800000000000, 50000, 1000], ["主系列", "オリオン座θ¹C", 9800, 35000, 180000000000, 38000, 1000], ["主系列", "オリオン座φ¹", 7400, 18000, 20000000000, 30000, 1000], ["主系列", "アンドロメダ座πA", 3800, 6500, 800000000, 16400, 1000], ["主系列", "かんむり座αA", 2500, 3200, 80000000, 10800, 1000], ["主系列", "がか座β", 1700, 2100, 20000000, 8620, 1000], ["主系列", "おとめ座γ", 1300, 1700, 6000000, 7240, 1000], ["主系列", "おひつじ座η", 1200, 1300, 2500000, 6540, 1000], ["主系列", "かみのけ座β", 1050, 1100, 1260000, 5920, 1000], ["主系列", "太陽", 1000, 1000, 1000000, 5780, 1000], ["主系列", "テーブルさん座α", 930, 930, 790000, 5610, 1000], ["主系列", "へびつかい座70A", 850, 780, 400000, 5240, 1000], ["主系列", "はくちょう座61A", 740, 690, 160000, 4410, 1000], ["主系列", "ラカイユ8760", 510, 600, 72000, 3800, 1000], ["主系列", "みずがめ座EZ A", 180, 150, 2700, 3120, 1000], ["主系列", "ファン・ビースブルックの星", 110, 80, 400, 2650, 1000], ["主系列", "2MASS J0523−1403", 90, 70, 170, 2200, 1000], ["巨星", "アークトゥルス", 25400, 1080, 170000000, 4286, 1000], ["巨星", "アルデバラン", 45100, 1160, 439000000, 3900, 1000], ["巨星", "ベテルギウス", 764000, 16500, 87100000000, 3600, 1000], ["巨星", "リゲル", 74100, 21000, 120000000000, 12100, 1000], ["白色矮星", "シリウスB", 8098, 1018000, 24480, 25369, 1000000], ["白色矮星", "プロキオンB", 12340, 592000, 490, 7740, 1000000]];    // [分類, 名前, 半径, 質量, 明るさ(1/10^6), 温度, 半径・質量の単位]
+const st=(a,b)=>{let A=BigInt(a)**12n,B=BigInt(b)**12n,n=0;if(A>=B)while(B*2n<=A){B*=2n;n++;}else while(A<B){A*=2n;n--;}return n;};
+const S=RAW.map(([g,name,r,m,l,T,q])=>({g,name,T,M:m/q,R:r/q,L:l/1e6,r:st(r,q),m:st(m,q),l:st(l,1000000),t:st(T,5780),d:st(m,r)}));
+const MS=S.filter(s=>s.g==='主系列'),span=k=>Math.max(...MS.map(s=>s[k]))-Math.min(...MS.map(s=>s[k]));
+const dLo=Math.min(...MS.map(s=>s.d)),dHi=Math.max(...MS.map(s=>s.d));
+// ---- 観察者側の表示 ----
+const xD=d=>X0+(d+76)/(76+94)*(X1-X0);
+let k=0,play=true,lock=null,T0=0,sel=9,last=0,hold=0;
+const NAMED={'太陽':[12,24],'BI 253':[14,-6],'がか座β':[14,20],'みずがめ座EZ A':[-14,-8],'アークトゥルス':[14,18],'アルデバラン':[14,-6],'ベテルギウス':[16,-12],'リゲル':[16,-12],'シリウスB':[12,-10],'プロキオンB':[12,-10]};
+function draw(){ ctx.clearRect(0,0,960,720); axisY(); const a=Math.max(0,1-2.5*k),kb=Math.max(0,(k-.6)*2.5);
+  if(a>.02){ ctx.globalAlpha=a; for(const [T,s] of [[37,'50,000'],[28,'30,000'],[9,'10,000'],[4,'7,500'],[0,'5,780'],[-7,'4,000'],[-12,'3,000']]){ line([xT(T),Y1],[xT(T),Y1+6],'--muted');text(s,xT(T),Y1+24,'--muted','center',14);} ctx.globalAlpha=a;text('← 熱い（青）　　　表面の温度（K）　　　冷たい（赤）→',(X0+X1)/2,Y1+52,'--muted','center',16);
+    for(const [r,s] of [[-86,'太陽の 1/140'],[-40,'1/10'],[0,'太陽と同じ大きさ'],[40,'10 倍'],[80,'100 倍'],[115,'770 倍']]){ ctx.globalAlpha=a*.8; ctx.save();ctx.beginPath();ctx.rect(X0,Y0,X1-X0,Y1-Y0);ctx.clip(); line([xT(42),yL(2*r+168)],[xT(-22),yL(2*r-88)],'--accent',1,[5,6]); ctx.restore(); ctx.globalAlpha=a; let t=r===40?30:39; while(yL(2*r+4*t)<Y0+22)t--; if(yL(2*r+4*t)<Y1) text(s,xT(t)+4,yL(2*r+4*t)-6,'--accent','left',13.5); } ctx.globalAlpha=1; }
+  if(kb>.02){ ctx.globalAlpha=kb*.13; ctx.fillStyle=css('--grn'); ctx.fillRect(xD(dLo)-9,Y0,xD(dHi)-xD(dLo)+18,Y1-Y0); ctx.globalAlpha=kb; for(const [d,s] of [[-68,'1/50'],[-40,'1/10'],[0,'1'],[39,'10'],[79,'100']]){ line([xD(d),Y1],[xD(d),Y1+6],'--muted');text(s,xD(d),Y1+24,'--muted','center',14);} ctx.globalAlpha=kb; text('← 浅い　　　くぼみの深さ M / R（太陽 = 1）　　　深い →',(X0+X1)/2,Y1+52,'--muted','center',16);
+    text('主系列',xD((dLo+dHi)/2),Y1-12,'--grn','center',18,'600');text('巨星',xD(-60),yL(40),'--hyp','center',18,'600');text('白色矮星',xD(74),yL(-20),'--ell','center',18,'600');ctx.globalAlpha=1; }
+  if(a>.02) { ctx.globalAlpha=a; text('主系列',xT(12),yL(20),'--grn','center',18,'600');text('巨星',xT(-15),yL(140),'--hyp','center',18,'600');text('白色矮星',xT(17),yL(-105),'--ell','center',18,'600'); ctx.globalAlpha=1; }
+  const P=S.map(s=>[xT(s.t)*(1-k)+xD(s.d)*k,yL(s.l)]);
+  ctx.strokeStyle=css('--grn');ctx.lineWidth=2;ctx.globalAlpha=.5;ctx.beginPath();S.forEach((s,i)=>{if(s.g==='主系列')i?ctx.lineTo(...P[i]):ctx.moveTo(...P[i]);});ctx.stroke();ctx.globalAlpha=1;
+  S.map((s,i)=>i).sort((i,j)=>S[j].r-S[i].r).forEach(i=>dot(P[i][0],P[i][1],Math.max(4.5,9+S[i].r*.085),S[i].t));
+  S.forEach((s,i)=>{const o=NAMED[s.name]; if(o&&i!==sel)text(s.name,P[i][0]+o[0],P[i][1]+o[1],'--muted',o[0]<0?'right':'left',14);});
+  const s=S[sel],[x,y]=P[sel]; ctx.strokeStyle=css('--accent');ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,Math.max(4.5,9+s.r*.085)+5,0,7);ctx.stroke(); const rt=x<700; text(s.name,x+(rt?20+Math.max(0,s.r*.085):-20-Math.max(0,s.r*.085)),y+6,'--accent',rt?'left':'right',18,'600');
+  const f=v=>v>=100?Math.round(v).toLocaleString('en-US'):v>=1?String(+v.toFixed(2)):v>=.01?String(+v.toFixed(3)):String(+v.toFixed(5));
+  $('r1').textContent=s.name+'（'+s.g+'）'; $('r2').textContent=`${s.T.toLocaleString('en-US')} K ／ ${f(s.L)} 倍`; $('r3').textContent=`${f(s.M)} 倍 ／ ${f(s.R)} 倍`; $('r4').textContent=`${f(s.M/s.R)} 倍`; }
+function loop(n){ const dt=Math.min(.05,(n-last)/1000)*(+$('speed').value/5); last=n; if(!window.__hold){ if(play){ T0+=dt; hold+=dt; if(hold>1.3){hold=0;sel=(sel+1)%S.length;} const c=T0%18; k=c<6?0:c<8.5?ease((c-6)/2.5):c<15.5?1:1-ease((c-15.5)/2.5); } else if(lock!==null) k+=(lock-k)*.08; draw(); } requestAnimationFrame(loop); }
+$('play').onclick=()=>{play=!play;lock=null;$('play').textContent=play?'止める':'再生';};
+const go=v=>()=>{play=false;lock=v;$('play').textContent='再生';}; $('m0').onclick=go(0);$('m1').onclick=go(1);
+cv.onclick=e=>{const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*960/b.width,y=(e.clientY-b.top)*720/b.height;let m=1e9;S.forEach((s,i)=>{const d=(xT(s.t)*(1-k)+xD(s.d)*k-x)**2+(yL(s.l)-y)**2;if(d<m){m=d;sel=i;}});hold=-6;};
+window.__at=(v,i)=>{window.__hold=true;k=v;sel=i;draw();}; window.__chk=()=>({d:span('d'),l:span('l'),ds:S.map(s=>s.d).join()});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

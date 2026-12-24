@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図21-1　冥王星は、海王星の軌道を横切っても海王星に近づかない</title>
+<meta name="claude:search" content="冥王星と海王星が 3 対 2 の周期で回り、軌道が交わっているのに出会わない様子を、整数の楕円と面積の時計で描く動く図。軌道共鳴、カイパーベルト。">
+<style>
+:root{--bg:#eceff4;--panel:#f8f9fb;--ink:#1b2333;--muted:#5d6779;--line:#cfd5df;--accent:#3b5bdb;
+--ell:#2f6fdb;--par:#d08a00;--hyp:#d0453b;--cone:#8a93a6;--grn:#2f8f5b;--sun:#e0a000;--earth:#4aa3df;
+--f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;--f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--grn:#5fc48a;--sun:#f6c445;--earth:#6cc0f0;color-scheme:dark}}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.on{border-color:var(--accent);color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:.95rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.desc{display:grid;gap:8px;font-size:.92rem}.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.88rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図21-1　冥王星は、海王星の軌道を横切っても海王星に近づかない</h1>
+    <div class="sub">海王星が 3 周するあいだに、冥王星は 2 周する。二つの道を面積の時計で同時に進める</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="900" height="800" style="aspect-ratio:900/800"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="m-rot">海王星と一緒に回って見る</button><button id="m-still">止まって見る</button><button id="k-off">比をずらす（301：200）</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read">
+      <div class="cell"><div class="k">海王星の周回</div><div class="v" id="r-n">—</div></div>
+      <div class="cell"><div class="k">いまの距離</div><div class="v" id="r-d">—</div></div>
+      <div class="cell"><div class="k">これまでの最接近</div><div class="v" id="r-m">—</div></div>
+      </div>
+  </div>
+  <section class="desc">
+    <p>黄色が太陽、青が海王星、赤が冥王星。止まって見ると、二つの軌道は 2 か所で交わっている。海王星と一緒に回りながら見ると、冥王星の道は二つの輪を持つ閉じた形になる。海王星に近い側へ来るのは、いつも海王星から 90°離れたところである。</p>
+    <div class="eq">3：2 のとき　海王星の 300 周でも、最接近は 19.2 AU のまま　／　301：200 にずらすと　100 周で 0.4 AU まで近づく</div>
+    <p>「比をずらす」を押すと、道は少しずつ回り、やがて海王星に重なる。軌道が交わっていても出会わないのは、3 対 2 の並びがくり返すからである。</p>
+    <p class="note">図の操作：既定で再生し、海王星と一緒に回って見た道を描く。海王星（半径 30.07 AU の円）と冥王星（29.66／49.31 AU の楕円）は 1/100 AU の格子を歩き、一周で掃く面積を等分した時刻に並べた（pn_test.py と同じ）。軌道の傾き 17°は入れず、平面に写した。実際の並びは 90°のまわりを約 2 万年かけて揺れ、最接近は 17 AU ほどになる（知識）。回して見せる表示だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=i=>document.getElementById(i),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let playing=true; $('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'止める':'再生';};
+const dot=(x,y,r,c)=>{ctx.fillStyle=css(c);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();}, txt=(s,x,y,c='--muted',a='left')=>{ctx.fillStyle=css(c);ctx.textAlign=a;ctx.fillText(s,x,y);};
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+// 近日点 q と e = m/n の整数で決まる一本の式 n·R = q(n+m) − m·X を、8 近傍で歩く
+function walk(q,m,n,Rmax,sg=1){ const G=X=>q*(n+m)-m*X,F=(X,Y)=>n*n*(X*X+Y*Y)-G(X)*G(X); let X=q,Y=0,prev=null; const p=[[X,Y]];
+  for(let k=0;k<60000;k++){ const tx=-2*n*n*Y*sg,ty=(2*n*n*X+2*G(X)*m)*sg; let b=null;
+    for(const [dx,dy] of N8){ const d=dx*tx+dy*ty,x=X+dx,y=Y+dy; if(d<=0||(prev&&x===prev[0]&&y===prev[1])||G(x)<0) continue; const f=Math.abs(F(x,y)); if(!b||f<b.f||(f===b.f&&d>b.d)) b={f,d,x,y}; }
+    prev=[X,Y]; X=b.x; Y=b.y; p.push([X,Y]); if(k>10&&X===q&&Y===0) break; if(X*X+Y*Y>Rmax*Rmax) break; } return p; }
+// 掃いた面積の 2 倍を足し込む（時計）
+function clock(p){ const s=[0]; let a=0,m=0; for(let i=1;i<p.length;i++){ a+=p[i-1][0]*p[i][1]-p[i-1][1]*p[i][0]; m=Math.max(m,a); s.push(m); } return s; }
+const find=(s,v)=>{let l=0,h=s.length-1; while(h-l>1){const m=(l+h)>>1; s[m]<=v?l=m:h=m;} return l;};
+function line(p,P,c,w,al,n){ ctx.globalAlpha=al; ctx.strokeStyle=css(c); ctx.lineWidth=w; ctx.beginPath(); for(let i=0;i<(n??p.length);i++){const q=P(...p[i]); i?ctx.lineTo(...q):ctx.moveTo(...q);} ctx.stroke(); ctx.globalAlpha=1; }
+const p1=walk(2966,1965,7897,1e6),pn=walk(3007,0,1,1e6),M=1440; // 冥王星・海王星
+function table(p,n){ const s=[0]; for(let i=1;i<p.length;i++) s.push(s[i-1]+p[i-1][0]*p[i][1]-p[i-1][1]*p[i][0]); const T=s.at(-1),o=[]; let i=0; for(let k=0;k<n;k++){ while(s[i]*n<k*T) i++; o.push(p[i]); } return o; }
+const TN=table(pn,M),TP={on:table(p1,2160),off:table(p1,2168)}; let rot=true,lock='on',k=0,mn=1e9,trail=[];
+const pair=k=>[TN[(k+360)%M],TP[lock][k%TP[lock].length]];
+const S=.073,scr=(x,y)=>[450+x*S,400-y*S];
+function pos(k){ const [n,p]=pair(k); if(!rot) return [n,p]; const c=n[0]/3007,s=n[1]/3007,r=([x,y])=>[x*c+y*s,-x*s+y*c]; return [r(n),r(p)]; }
+function reset(){ k=0; mn=1e9; trail=[]; read(); }
+function step(){ const [n,p]=pair(k),d=(n[0]-p[0])**2+(n[1]-p[1])**2; if(d<mn) mn=d; trail.push(pos(k)[1]); if(trail.length>M*45) trail.splice(0,M); k++; }
+function read(){ const [n,p]=pair(k); $('r-n').textContent=`${Math.floor(k/M)} 周（約 ${Math.round(k/M*164.8).toLocaleString()} 年）`; $('r-d').textContent=(Math.hypot(n[0]-p[0],n[1]-p[1])/100).toFixed(1)+' AU'; $('r-m').textContent=mn<1e9?(Math.sqrt(mn)/100).toFixed(1)+' AU':'—'; $('m-rot').classList.toggle('on',rot); $('m-still').classList.toggle('on',!rot); $('k-off').classList.toggle('on',lock==='off'); }
+function draw(){ ctx.clearRect(0,0,900,800); ctx.font='16px '+css('--f-body'); ctx.strokeStyle=css('--accent'); ctx.globalAlpha=.6; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(450,400,3007*S,0,7); ctx.stroke(); ctx.globalAlpha=1; if(!rot) line(p1,scr,'--hyp',1.6,.6);
+  line(trail,scr,'--hyp',lock==='on'?2:1,rot?(lock==='on'?.9:.45):0); const [n,p]=pos(k),a=scr(...n),b=scr(...p); ctx.setLineDash([4,5]); ctx.strokeStyle=css('--cone'); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.setLineDash([]);
+  dot(450,400,12,'--sun'); txt('太陽',450,434,'--ink','center'); dot(...a,11,'--accent'); txt('海王星',a[0]+16,a[1]+6,'--accent'); dot(...b,8,'--hyp'); txt('冥王星',b[0]+13,b[1]-10,'--hyp'); }
+(function loop(){ if(playing){ const c=+$('speed').value*(lock==='on'?2:30); for(let i=0;i<c;i++) step(); read(); if(k>M*(lock==='on'?300:100)) reset(); } draw(); requestAnimationFrame(loop); })();
+$('m-rot').onclick=()=>{rot=true;reset();}; $('m-still').onclick=()=>{rot=false;reset();}; $('k-off').onclick=()=>{lock=lock==='on'?'off':'on';if(lock==='off')rot=true;reset();}; read();
+window.__set=(r,l,n)=>{playing=false;rot=r;lock=l;reset();for(let i=0;i<n;i++)step();read();return mn;};
+</script>
+</body></html>
