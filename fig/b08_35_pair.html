@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図35-1　地平面をはさんで、一組が引き離される</title>
+<meta name="claude:search" content="ホーキング放射の説明図。地平面のすぐ外と中に生まれた二つの光が、一歩ごとに隔たりを倍にして引き離され、外の一つは出ていき、中の一つは負のエネルギーを持って落ちる。地平面がない場合は、二つはまた出会って消える。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図35-1　地平面をはさんで、一組が引き離される</h1>
+    <div class="sub">隔たりは一歩ごとに d → d ＋ d。外は ＋1, ＋2, ＋4 …、中は −1, −2, −4 …。エネルギーは ＋e と −e で、合わせて 0</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="地平面の両側に生まれた一組の光が引き離される時空図"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="mode">地平面をなくす</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">生まれた組</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">外へ出たエネルギー</div><div class="v" id="r-o"></div></div>
+      <div class="cell"><div class="k">中へ落ちたエネルギー</div><div class="v" id="r-i"></div></div>
+      <div class="cell"><div class="k">合計</div><div class="v" id="r-s"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>縦が時間、横が場所。白い線が地平面で、左が中、右が外。地平面のすぐ両側に、二つの光が一組で生まれる。はじめの隔たりは ＋1 と −1 しか違わない。</p>
+    <p>地平面のそばでは、隔たりが一歩ごとに倍になる（図33-2 と同じ規則）。外の一つ（黄）は出ていき、中の一つ（赤）は落ちていく。二つはもう出会えない。</p>
+    <p>無から生まれた一組なので、エネルギーの合計は 0 でなければならない。外へ出た分が ＋e なら、中へ落ちた分は −e になる。ブラックホールは、その分だけ軽くなる。</p>
+    <p>「地平面をなくす」を押すと、生まれた一組はすぐにまた出会って消え、何も出てこない。</p>
+    <p class="note">隔たりの倍々とエネルギーの勘定は整数の足し算だけで決めている。組が生まれる時刻と場所は表示のために選んだ。横は、地平面のすぐそばを大きく拡大している。一組の粒という説明は、ホーキングの計算をわかりやすく言い換えたたとえで、計算そのものではない。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// 地平面の升：三角の升を、中心から近い順に N 個ならべた円（表示）
+const TILE=[]; for(let j=-26;j<=26;j++) for(let i=-60;i<=60;i++){ const up=((i+j)&1)?-1:1, x=i/2, y=j*.866+(up>0?.144:-.144); TILE.push([x,y,up,x*x+(y)*(y),(i*7919+j*104729)&1023]); } TILE.sort((a,b)=>a[3]-b[3]||a[4]-b[4]);
+function mix(a,b){ let h=Math.imul(a+1,0x9E3779B1)^Math.imul(b+7,0x85EBCA6B); h^=h>>>15; h=Math.imul(h,0xC2B2AE35); h^=h>>>13; return (h>>>7)&1; }
+function horizon(cx,cy,N,u,tick,al){ ctx.globalAlpha=al===undefined?1:al; for(let k=0;k<N&&k<TILE.length;k++){ const t=TILE[k], b=mix(k,Math.floor((tick+(k*37)%29)/29)); gasket(cx+t[0]*u,cy+t[1]*u,u*.94,t[2],b?'#8db2ff':'#ff9d5c',u>13?1:0); } ctx.globalAlpha=1; return u*Math.sqrt(.4330127*N/Math.PI); }
+
+
+// ---- 整数だけの計算 ----
+const D=[1]; for(let i=0;i<9;i++) D.push(D[i]+D[i]);            // 1, 2, 4, … 足し算だけ
+let has=true,pairs=[],n=0,out=0,inn=0,step=0;
+function birth(){ pairs.push({s:step,y:0,k:n}); n++; }
+// ---- 観察者側の表示 ----
+let T=0,playing=true; const HX=330,Y0=640,ST=62,U=1.05;
+function reset(){ pairs=[]; n=0; out=0; inn=0; step=0; T=0; birth(); read(); }
+const dist=a=>{ const i=Math.floor(a),f=a-i; return i>=9?D[9]:D[i]+(D[i+1]-D[i])*f; };
+function draw(){ sky(); if(has){ ctx.fillStyle='rgba(0,0,0,.78)'; ctx.fillRect(20,60,HX-20,Y0-60+30); ctx.fillStyle='#0f1930'; ctx.fillRect(HX,60,620-HX,Y0-30); } else { ctx.fillStyle='#0f1930'; ctx.fillRect(20,60,600,Y0-30); }
+  ctx.save(); ctx.beginPath(); ctx.rect(20,60,600,Y0-30); ctx.clip();
+  pairs.forEach(p=>{ const a=T-p.s, y=u=>Y0-(p.s+u)*ST+Math.max(0,T-8.2)*ST; if(a<0) return;
+    if(has){ [1,-1].forEach(s=>{ const c=s>0?'#ffe45c':'#ff7b62', m=Math.min(a,8.6); ctx.strokeStyle=c; ctx.lineWidth=2; ctx.beginPath(); for(let u=0;u<=m+.001;u+=.1){ const x=HX+s*(4+dist(u)*U); u?ctx.lineTo(x,y(u)):ctx.moveTo(x,y(u)); } ctx.stroke(); for(let k=0;k<=Math.min(8,Math.floor(a));k++){ const x=HX+s*(4+D[k]*U); ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y(k),3,0,7); ctx.fill(); } if(a<8.6) gasket(HX+s*(4+dist(a)*U),y(a),26,s,c); }); }
+    else { const x0=120+(p.k*173)%420, L=1.5, w=26, m=Math.min(a,L); [1,-1].forEach(s=>{ ctx.strokeStyle=s>0?'#ffe45c':'#ff7b62'; ctx.lineWidth=2; ctx.globalAlpha=a>L+3?.25:.9; ctx.beginPath(); for(let u=0;u<=m+.001;u+=.05){ const x=x0+s*w*Math.sin(Math.PI*u/L); u?ctx.lineTo(x,y(u)):ctx.moveTo(x,y(u)); } ctx.stroke(); if(a<L) gasket(x0+s*w*Math.sin(Math.PI*a/L),y(a),22,s,s>0?'#ffe45c':'#ff7b62'); ctx.globalAlpha=1; }); } });
+  ctx.restore();
+  if(has){ ctx.strokeStyle='#fff'; ctx.lineWidth=3.4; ctx.beginPath(); ctx.moveTo(HX,60); ctx.lineTo(HX,Y0+30); ctx.stroke(); text('地平面',HX,50,'#fff',17,'center'); text('← 中（中心へ）',34,Y0+54,'#ff9d8f',16); text('外（遠くへ）→',608,Y0+54,'#ffe45c',16,'right'); } else text('地平面がない場合',320,50,'#8db2ff',19,'center');
+  text('時間 ↑',34,84,'#aab3c5',15);
+  // 右：倍々の表と勘定
+  text('一組の隔たり',790,92,'#dfe5f0',18,'center'); const p=pairs.filter(q=>T-q.s<=8.6)[0]||pairs[pairs.length-1], a=has?Math.min(8,Math.floor(T-p.s)):0; text('中',716,128,'#ff9d8f',17,'right'); text('外',866,128,'#ffe45c',17,'right'); for(let k=0;k<=a&&has;k++){ text('−'+D[k],716,158+k*30,'#ff9d8f',19,'right'); text('＋'+D[k],866,158+k*30,'#ffe45c',19,'right'); }
+  if(!has) text('また出会って消える',790,170,'#8db2ff',18,'center');
+  ctx.strokeStyle='#33415f'; ctx.beginPath(); ctx.moveTo(650,450); ctx.lineTo(930,450); ctx.stroke(); text('エネルギーの勘定',790,484,'#dfe5f0',18,'center'); text('外へ出た',660,524,'#ffe45c',17); text('＋'+out+' e',926,524,'#ffe45c',20,'right'); text('中へ落ちた',660,558,'#ff9d8f',17); text((inn?'−':'')+inn+' e',926,558,'#ff9d8f',20,'right'); text('合計',660,592,'#fff',17); text('0',926,592,'#fff',20,'right'); text('ブラックホールの重さ',660,640,'#dfe5f0',16); text(has?(inn?'−'+inn+' e':'変わらない'):'—',926,640,'#dfe5f0',18,'right'); }
+function read(){ $('r-n').textContent=n; $('r-o').textContent='＋'+out+' e'; $('r-i').textContent=(inn?'−':'')+inn+' e'; $('r-s').textContent='0'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ T+=dt*$('speed').value*.00033; while(Math.floor(T)>step){ step++; if(step%3===0) birth(); if(has) pairs.forEach(p=>{ if(step-p.s===8){ out++; inn++; } }); pairs=pairs.filter(p=>T-p.s<18); read(); } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('mode').onclick=e=>{ has=!has; e.target.textContent=has?'地平面をなくす':'地平面を戻す'; reset(); };
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

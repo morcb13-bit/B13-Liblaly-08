@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図30-1　地平面で、光円錐が内側へ倒れる</title>
+<meta name="claude:search" content="ブラックホールへ落ちるギャスケットの時空図。縦が時間、横が中心からの距離。落ちるにつれて光円錐が傾き、地平面を一歩で跨ぐと外向きの縁も内側を向く。外で出した光は外へ昇り、中で出した光は中心へ流される。事象の地平面、光円錐の傾き。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図30-1　地平面で、光円錐が内側へ倒れる</h1>
+    <div class="sub">深さ R = 17²、場所 r = c²。c を 26 から 2 ずつ減らして落ちる。光円錐の縁は 外向き c − 17、内向き −(c + 17)</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="落ちるギャスケットと光円錐の時空図"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">c　／　r = c²</div><div class="v" id="r-c"></div></div>
+      <div class="cell"><div class="k">外向きの光の縁 c − 17</div><div class="v" id="r-u"></div></div>
+      <div class="cell"><div class="k">内向きの光の縁 −(c + 17)</div><div class="v" id="r-v"></div></div>
+      <div class="cell"><div class="k">K = (c − 17)(c + 17) = r − R</div><div class="v" id="r-k"></div></div>
+      <div class="cell"><div class="k">次の一歩の刻み c³ − (c − 2)³</div><div class="v" id="r-t"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>縦が時間（上へ進む）、横が中心からの距離 r。赤いギャスケットは、遠くから自由に落ちてきて、c を 2 ずつ減らしながら左の中心へ向かう。一歩ごとに、その場所の光円錐を置いた。始まりの c = 26 でもう左へ傾いていて、近づくほど傾きが大きくなる。</p>
+    <p>地平面は c = 17（白い縦線）。c = 18 では外向きの縁が ＋1、c = 16 では −1 で、0 になる所を一歩で跨ぐ。跨いだ先では、光円錐の右の縁も左を向く。</p>
+    <p>黄色いギャスケットは、一歩ごとに外向きに出した光。地平面の外で出した光は、時間をかけて右へ昇る。c = 18 で出した光は、しばらく地平面のそばにとどまってから離れる。中で出した光は、外向きに出しても左の中心へ流される。</p>
+    <p>落ちるギャスケットの刻み数は、c = 18 の一歩が 1,736、c = 16 の一歩が 1,352。地平面の前後で、とくに変わったことは起きない。</p>
+    <p class="note">時間は、落ちる本人の時計で測っている（パンルヴェ–グルストランド座標）。落ちる道は r = c²、時間 = c³ の差で、整数の格子の上を歩く。光の道と、格子の間の位置は小数で出した観察者側の表示。横と縦は、遠くで光が 45° になる同じ縮尺。ギャスケットは中心の手前の c = 2 で止め、そのあとは光だけを進めている。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算 ----
+const L=17,C0=26,ST=2, PATH=[]; for(let c=C0;c>=2;c-=ST) PATH.push({c,r:c*c,K:c*c-L*L,u:c-L,v:-(c+L),T:C0*C0*C0-c*c*c});
+// ---- 観察者側の表示 ----
+const TU=2/(3*L), S=.8, X0=46, Y0=690, px=r=>X0+r*S, py=t=>Y0-t*S, TM=824;
+const RAY=PATH.slice(0,-1).map(p=>{ let r=p.r+.001,t=p.T*TU; const o=[[r,t]]; while(t<TM&&r>3&&r<760){ const h=Math.min(2,.02*Math.max(4,r)); const f=x=>1-L/Math.sqrt(x), m=r+f(r)*h/2; r+=f(Math.max(1,m))*h; t+=h; o.push([r,t]); } return o; });
+let t=0,playing=true,hold=0;
+const TEND=PATH[PATH.length-1].T*TU;
+function rAt(tt){ return Math.pow(Math.max(8,C0*C0*C0-tt/TU),2/3); }
+function draw(){ sky(); ctx.fillStyle='#0f1930'; ctx.fillRect(X0,24,560,Y0-24);
+  ctx.fillStyle='rgba(176,69,42,.20)'; ctx.fillRect(X0,24,L*L*S,Y0-24);
+  ctx.strokeStyle='#33415f'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(X0,24); ctx.lineTo(X0,Y0); ctx.lineTo(X0+560,Y0); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.rect(X0,24,560,Y0-24); ctx.clip();
+  const tt=Math.min(t,TEND);
+  PATH.forEach((p,i)=>{ const t0=p.T*TU; if(t0>t) return; const x=px(p.r),y=py(t0),h=Math.max(12,Math.min(42,(p.c**3-(p.c-2)**3)*TU*S*.85)), k=L/p.c, a=x+h*(1-k), b=x-h*(1+k);   // 光円錐：時間 h のあいだに届く左右の端
+    ctx.fillStyle=p.K>0?'#5f93ff':'#ff7b62'; ctx.globalAlpha=.42; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(a,y-h); ctx.lineTo(b,y-h); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=p.K>0?'#a9c3ff':'#ffb09c'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(b,y-h); ctx.lineTo(x,y); ctx.lineTo(a,y-h); ctx.stroke(); });
+  RAY.forEach((o,i)=>{ if(o[0][1]>t) return; ctx.strokeStyle='#ffe45c'; ctx.lineWidth=1.4; ctx.globalAlpha=.6; ctx.beginPath(); let q=o[0]; for(const p of o){ if(p[1]>t) break; q=p; p===o[0]?ctx.moveTo(px(p[0]),py(p[1])):ctx.lineTo(px(p[0]),py(p[1])); } ctx.stroke(); ctx.globalAlpha=1; if(q!==o[o.length-1]) gasket(px(q[0]),py(q[1]),15,1,'#ffe45c'); });
+  ctx.strokeStyle='#ff9d5c'; ctx.lineWidth=2.6; ctx.beginPath(); for(let s=0;s<=tt;s+=6){ const X=px(rAt(s)),Y=py(s); s?ctx.lineTo(X,Y):ctx.moveTo(X,Y); } ctx.lineTo(px(rAt(tt)),py(tt)); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle='#fff'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(px(L*L),24); ctx.lineTo(px(L*L),Y0); ctx.stroke();
+  const p=cur(); gasket(px(rAt(tt)),py(tt),28,p.c%4?1:-1,'#ff5f56');
+  text('中心',X0,Y0+22,'#aab3c5',15,'center'); text('地平面 r = R',px(L*L),Y0+22,'#fff',15,'center'); text('遠く →',X0+556,Y0+22,'#aab3c5',15,'right');
+  ctx.save(); ctx.translate(26,300); ctx.rotate(-Math.PI/2); text('時間（落ちる本人の時計） →',0,0,'#aab3c5',15); ctx.restore();
+  // 右：いまの光円錐
+  const cx=785,cy=350,h=150,k=L/p.c, lim=v=>Math.max(-168,Math.min(168,v)), a=h*(1-k), b=-h*(1+k), ins=p.K<0, col=ins?'#ff7b62':'#5f93ff';
+  text('いまの光円錐',cx,56,'#dfe5f0',18,'center'); text('c = '+p.c,cx,92,ins?'#ffb09c':'#a9c3ff',28,'center');
+  ctx.save(); ctx.beginPath(); ctx.rect(618,120,336,240); ctx.clip(); ctx.fillStyle=col; ctx.globalAlpha=.45; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+a,cy-h); ctx.lineTo(cx+b,cy-h); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; ctx.strokeStyle=ins?'#ffb09c':'#a9c3ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx+b,cy-h); ctx.lineTo(cx,cy); ctx.lineTo(cx+a,cy-h); ctx.stroke();
+  ctx.setLineDash([5,6]); ctx.strokeStyle='#fff'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx,cy-h-46); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+  gasket(cx,cy,30,1,'#ff5f56'); text('点線：同じ場所にとどまる',cx,cy+34,'#dfe5f0',14,'center'); text('← 中心へ',624,cy+34,'#aab3c5',14);
+  const f=v=>(v>0?'＋':v<0?'−':'')+Math.abs(v);
+  text('外向きの縁',640,440,'#dfe5f0',17); text(f(p.u),940,440,p.u>0?'#8db2ff':'#ff9d8f',26,'right'); text('内向きの縁',640,482,'#dfe5f0',17); text(f(p.v),940,482,'#ff9d8f',26,'right');
+  text(ins?'縁が二本とも内側を向いた':'外へ出る縁が残っている',cx,540,ins?'#ff9d8f':'#8db2ff',20,'center');
+  text(ins?'とどまる線は、光円錐の外':'とどまる線は、光円錐の中',cx,572,ins?'#ff9d8f':'#8db2ff',17,'center');
+  if(p.c===16) text('一歩で跨いだ：＋1 → −1',cx,618,'#ffe45c',22,'center'); }
+function cur(){ let k=0; while(k<PATH.length-1&&PATH[k+1].T*TU<=t) k++; return PATH[k]; }
+function read(){ const p=cur(), f=v=>(v>0?'＋':v<0?'−':'')+Math.abs(v); $('r-c').textContent=p.c+' ／ '+p.r.toLocaleString(); $('r-u').textContent=f(p.u); $('r-v').textContent=f(p.v); $('r-k').textContent=f(p.K); $('r-t').textContent=(p.c**3-(p.c-2)**3).toLocaleString(); }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ const c=cur().c, slow=c<=20&&c>=14?.5:1; t+=dt*$('speed').value*.022*slow; if(t>TM){ t=TM; hold+=dt; if(hold>3500){ hold=0; t=0; } } } draw(); read(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{t=0;hold=0;};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

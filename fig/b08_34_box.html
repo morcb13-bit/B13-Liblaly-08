@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図34-2　箱に詰められる粒は、面積で止まる</title>
+<meta name="claude:search" content="箱に光の粒を詰めていく動く図。一辺 R の箱には体積 R³ の席があるが、粒の重さの合計が R に届くと箱ごとブラックホールになるので、入る粒は面積 R² で止まる。箱を大きくするほど、体積の席は余る。ホログラフィーの上限。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図34-2　箱に詰められる粒は、面積で止まる</h1>
+    <div class="sub">模型。一辺 R の箱。粒一つの重さは 1/R、箱が持てる重さは R まで。だから粒は R² 個まで</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="箱に詰められる粒の数と、ブラックホールになる境目"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <span id="rs" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+      <button id="mode">重さの上限を外す</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">箱の一辺 R</div><div class="v" id="r-r"></div></div>
+      <div class="cell"><div class="k">入れた粒</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">面積 R²</div><div class="v" id="r-a"></div></div>
+      <div class="cell"><div class="k">体積の席 R³</div><div class="v" id="r-v"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>一辺 R の箱に、光の粒を詰めていく。薄い点は、体積の席 R³ 個。箱の中に入る光は、波長が R より短くなければならないので、一粒の重さは少なくて 1/R になる。</p>
+    <p>右の棒は、箱の中の重さの合計。R に届くと、箱の大きさがちょうど地平面になり、箱ごとブラックホールになる。入った粒はそのとき R² 個で、升の数と同じになる。</p>
+    <p>R を 4、6、8 と大きくすると、面積は 16、36、64、体積は 64、216、512 と増える。使える席の割合は 4 分の 1、6 分の 1、8 分の 1 と下がり、箱が大きいほど、体積の席は余る。</p>
+    <p>「重さの上限を外す」を押すと、体積の席がすべて埋まる。面積で止まるのは、重力があるからである。</p>
+    <p class="note">粒の数と、潰れるかどうかの判定は整数だけで決めている。係数は 1 にそろえた。粒を入れる席の順番は表示のためのもの。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// 地平面の升：三角の升を、中心から近い順に N 個ならべた円（表示）
+const TILE=[]; for(let j=-26;j<=26;j++) for(let i=-60;i<=60;i++){ const up=((i+j)&1)?-1:1, x=i/2, y=j*.866+(up>0?.144:-.144); TILE.push([x,y,up,x*x+(y)*(y),(i*7919+j*104729)&1023]); } TILE.sort((a,b)=>a[3]-b[3]||a[4]-b[4]);
+function mix(a,b){ let h=Math.imul(a+1,0x9E3779B1)^Math.imul(b+7,0x85EBCA6B); h^=h>>>15; h=Math.imul(h,0xC2B2AE35); h^=h>>>13; return (h>>>7)&1; }
+function horizon(cx,cy,N,u,tick,al){ ctx.globalAlpha=al===undefined?1:al; for(let k=0;k<N&&k<TILE.length;k++){ const t=TILE[k], b=mix(k,Math.floor((tick+(k*37)%29)/29)); gasket(cx+t[0]*u,cy+t[1]*u,u*.94,t[2],b?'#8db2ff':'#ff9d5c',u>13?1:0); } ctx.globalAlpha=1; return u*Math.sqrt(.4330127*N/Math.PI); }
+
+// ---- 整数だけの計算 ----
+const RS=[4,6,8]; let ri=0,R,N,free=false,order,state,hold;
+const full=()=>free?N>=R*R*R:N>=R*R;                        // 重さの合計 N·(1/R) ≧ R ⇔ N ≧ R²
+function pick(i){ ri=i; R=RS[i]; N=0; state=0; hold=0; order=[]; for(let k=0;k<R*R*R;k++) order.push(k); let s=12345+R; for(let k=order.length-1;k>0;k--){ s=(s*1103515245+12345)%2147483648; const j=s%(k+1); [order[k],order[j]]=[order[j],order[k]]; } [...$('rs').children].forEach((b,j)=>b.style.fontWeight=j===i?'700':'400'); read(); }
+function add(){ N++; read(); if(full()){ state=1; hold=0; } }
+// ---- 観察者側の表示 ----
+let yaw=.5,acc=0,tick=0,playing=true; const CX=330,CY=360;
+function P(x,y,z){ const a=x*Math.cos(yaw)-z*Math.sin(yaw), b=x*Math.sin(yaw)+z*Math.cos(yaw), U=44; return [CX+a*U,CY-y*U*.95+b*U*.32,b]; }
+function draw(){ sky(); const h=R/2, c=[[-h,-h,-h],[h,-h,-h],[h,h,-h],[-h,h,-h],[-h,-h,h],[h,-h,h],[h,h,h],[-h,h,h]].map(v=>P(...v)); const bh=state&&!free;
+  ctx.strokeStyle=bh?'#5a6480':'#dfe5f0'; ctx.lineWidth=1.6; [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(e=>{ ctx.beginPath(); ctx.moveTo(c[e[0]][0],c[e[0]][1]); ctx.lineTo(c[e[1]][0],c[e[1]][1]); ctx.stroke(); });
+  const S=k=>P(k%R-h+.5,Math.floor(k/R)%R-h+.5,Math.floor(k/R/R)-h+.5), f=bh?Math.min(1,hold/900):0;
+  if(f<1){ ctx.fillStyle='#7b88a8'; ctx.globalAlpha=.55*(1-f); order.slice(N).forEach(k=>{ const p=S(k); ctx.fillRect(p[0]-1.2,p[1]-1.2,2.4,2.4); }); ctx.globalAlpha=1; order.slice(0,N).map((k,i)=>[S(k),i]).sort((a,b)=>a[0][2]-b[0][2]).forEach(([p,i])=>gasket(CX+(p[0]-CX)*(1-f*.4),CY+(p[1]-CY)*(1-f*.4),20,i%2?1:-1,'#ffe45c')); }
+  if(bh){ const u=44*R/2/Math.sqrt(.4330127*R*R/Math.PI)*.86, rr=u*Math.sqrt(.4330127*R*R/Math.PI); ctx.globalAlpha=f; ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(CX,CY,rr+12,0,7); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2.6; ctx.stroke(); horizon(CX,CY,R*R,u,tick,f); }
+  text(bh?'箱ごとブラックホールになった：升は '+R*R+' 個':free&&state?'体積の席がすべて埋まった（重力がない場合）':'光の粒を詰めていく',24,44,bh?'#ffe45c':'#8db2ff',22); text('一辺 R ＝ '+R,24,78,'#dfe5f0',20);
+  const bar=(x,v,mx,col,lab,num,mark)=>{ const y=600,H=440; ctx.fillStyle='#25304a'; ctx.fillRect(x,y-H,56,H); ctx.fillStyle=col; ctx.fillRect(x,y-H*Math.min(1,v/mx),56,H*Math.min(1,v/mx)); text(lab,x+28,y+26,'#dfe5f0',15,'center'); text(num,x+28,y+50,col,16,'center'); if(mark){ ctx.strokeStyle='#fff'; ctx.lineWidth=2; const Y=y-H*mark[0]/mx; ctx.beginPath(); ctx.moveTo(x-8,Y); ctx.lineTo(x+64,Y); ctx.stroke(); text(mark[1],x+70,Y+5,'#fff',14); } };
+  const V=R*R*R; bar(690,N,free?V:R*R,'#ff9d5c','重さの合計',N+'/'+R,[R*R,free?'R':'上限 R']); bar(840,N,V,'#ffe45c','使った席',N+' / '+V,[R*R,'R²']); }
+function read(){ $('r-r').textContent=R; $('r-n').textContent=N; $('r-a').textContent=R*R; $('r-v').textContent=R*R*R; }
+RS.forEach((r,i)=>{ const b=document.createElement('button'); b.textContent='R = '+r; b.onclick=()=>pick(i); $('rs').appendChild(b); });
+let last=0; function loop(now){ const dt=Math.min(60,now-last), v=$('speed').value/4; last=now; tick+=dt*.03; if(playing){ yaw+=dt*.00012; if(state){ hold+=dt*v; if(hold>4200) pick((ri+1)%3); } else { acc+=dt*v; const st=(free?6000:4500)/(free?R*R*R:R*R); while(acc>st&&!state){ acc-=st; add(); } } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('mode').onclick=e=>{ free=!free; e.target.textContent=free?'重さの上限を戻す':'重さの上限を外す'; pick(ri); };
+pick(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

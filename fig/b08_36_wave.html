@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図36-2　腕は、星の列ではなく混んでいる所</title>
+<meta name="claude:search" content="渦巻銀河の巻き込みの問題と密度波を比べる動く図。左は星の列としての腕で、内側ほど早く一周するため、数周で巻きつぶれる。右は向きを少しずつずらした楕円の上を星が通り過ぎる場合で、楕円の混み合う所が腕に見え、星が入れ替わっても腕は残る。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図36-2　腕は、星の列ではなく混んでいる所</h1>
+    <div class="sub">模型。どちらも、星の速さは中心からの距離によらず同じ。だから一周の時間は半径に比例する</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="星の列としての腕と、混み合いとしての腕の比較"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <button id="mode">楕円を勝手に回す</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">太陽の位置（半径 8）の周回</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">左：腕の巻き数（半径 4 と 12 のずれ）</div><div class="v" id="r-l"></div></div>
+      <div class="cell"><div class="k">右：腕の巻き数の増え方</div><div class="v" id="r-r"></div></div>
+      <div class="cell"><div class="k">右：はじめ腕にいて、いまも腕にいる星</div><div class="v" id="r-s"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>黄色のギャスケットは、はじめに腕の中にいた星。青は、それ以外の星である。左右とも、同じ形の腕から始める。</p>
+    <p>左は、腕が星の列だとした場合。内側の星ほど早く一周するので、腕はみるみる巻き込まれ、数周で細かい縞になって見えなくなる。</p>
+    <p>右は、星が少しつぶれた楕円の上を回る場合。楕円の向きを、外へ行くほど同じ割合で少しずつ回してある。すると、楕円どうしの混み合う所が、二本の腕の形に並ぶ。黄色の星は腕から出ていき、別の星が入ってくるが、腕の形は残る。</p>
+    <p>「楕円を勝手に回す」を押すと、楕円の向きをそろえておく力がない場合になる。腕はやはり巻き込まれるが、その速さは左の約 3 割である。</p>
+    <p class="note">星の動きと楕円の形は小数で計算した観察者側の表示。楕円の向きをそろえて一緒に回すのは、星どうしの重力の役目で、この図では手で決めて入れている。楕円のつぶれ方と巻き角（17°）は選んだ値。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+const PSI=17*Math.PI/180,E=.13,A0=3,A1=13,OP=1/20,S=16.4,TA=Math.tan(PSI),FR=1-Math.SQRT1_2; let rs=7; const rnd=()=>{ rs=(rs*1103515245+12345)%2147483648; return rs/2147483648; };
+const phase=(x,y,t)=>{ const r=Math.hypot(x,y); let q=(Math.atan2(y,x)+Math.log(r/A0)/TA-t)/Math.PI; q-=Math.floor(q); return q; };
+let free=false,T=0,playing=true,hold=0;
+function wpos(a,u0,t){ const O=1/a, al=-Math.log(a/A0)/TA+(free?O*FR*t:OP*t), u=u0+(O-(free?O*FR:OP))*t, x=a*(1+E)*Math.cos(u), y=a*(1-E)*Math.sin(u); return [x*Math.cos(al)-y*Math.sin(al),x*Math.sin(al)+y*Math.cos(al)]; }
+const ST=[]; for(let i=0;i<1500;i++){ const a=Math.exp(Math.log(A0)+rnd()*Math.log(A1/A0)), u=rnd()*2*Math.PI, p=wpos(a,u,0); ST.push({a,u,r:Math.hypot(...p),th:Math.atan2(p[1],p[0]),q:phase(p[0],p[1],0)}); }
+const H=new Array(24).fill(0); ST.forEach(s=>H[Math.floor(s.q*24)%24]++); const ARM=H.map(v=>v>ST.length/24*1.15); ST.forEach(s=>s.arm=ARM[Math.floor(s.q*24)%24]);
+const P8=2*Math.PI*8;
+function draw(){ sky(); const t=T*P8, L=[245,345],R=[715,345]; let c=0,k=0;
+  [L,R].forEach(C=>{ const g=ctx.createRadialGradient(C[0],C[1],3,C[0],C[1],44); g.addColorStop(0,'rgba(255,225,160,.95)'); g.addColorStop(1,'rgba(255,200,120,0)'); ctx.fillStyle=g; ctx.fillRect(C[0]-46,C[1]-46,92,92); });
+  ctx.strokeStyle='#6f7fa6'; ctx.lineWidth=1; ctx.globalAlpha=.38; for(let i=0;i<=20;i++){ const a=A0*Math.pow(A1/A0,i/20); ctx.beginPath(); for(let j=0;j<=48;j++){ const O=1/a, al=-Math.log(a/A0)/TA+(free?O*FR*t:OP*t), u=j/24*Math.PI, x=a*(1+E)*Math.cos(u), y=a*(1-E)*Math.sin(u), X=R[0]+(x*Math.cos(al)-y*Math.sin(al))*S, Y=R[1]-(x*Math.sin(al)+y*Math.cos(al))*S; j?ctx.lineTo(X,Y):ctx.moveTo(X,Y); } ctx.stroke(); } ctx.globalAlpha=1;
+  [0,1].forEach(w=>{ ST.forEach((s,i)=>{ if((s.arm?1:0)!==w) return; const a=s.th+t/s.r, col=s.arm?'#ffe45c':'#6f9dff', z=s.arm?8.5:7; gasket(L[0]+s.r*Math.cos(a)*S,L[1]-s.r*Math.sin(a)*S,z,i%2?1:-1,col,1); const p=wpos(s.a,s.u,t); gasket(R[0]+p[0]*S,R[1]-p[1]*S,z,i%2?1:-1,col,1); if(s.arm){ k++; if(!free&&ARM[Math.floor(phase(p[0],p[1],OP*t)*24)%24]) c++; } }); });
+  text('腕が星の列なら',L[0],52,'#ff9d8f',21,'center'); text(free?'楕円が勝手に回るなら':'腕が混み合いの模様なら',R[0],52,'#8db2ff',21,'center'); text('太陽の位置で '+T.toFixed(1)+' 周',480,660,'#dfe5f0',20,'center'); text(T>3?'巻き込まれて、腕が見えなくなる':'',L[0],612,'#ff9d8f',17,'center'); text(T>3?(free?'左の 3 割の速さで巻き込まれる':'星は入れ替わり、腕は残る'):'',R[0],612,'#8db2ff',17,'center');
+  text('黄：はじめに腕にいた星　青：そのほかの星',480,696,'#aab3c5',16,'center');
+  $('r-t').textContent=T.toFixed(1)+' 周'; $('r-l').textContent='＋'+(T*8*(1/4-1/12)).toFixed(1)+' 周'; $('r-r').textContent=free?'＋'+(T*8*(1/4-1/12)*FR).toFixed(1)+' 周':'0 周'; $('r-s').textContent=free?'—':Math.round(100*c/k)+' %'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ if(T<12) T+=dt*$('speed').value*.00009; else if((hold+=dt)>2500){ hold=0; T=0; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{T=0;}; $('mode').onclick=e=>{ free=!free; T=0; e.target.textContent=free?'楕円の向きをそろえる':'楕円を勝手に回す'; };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

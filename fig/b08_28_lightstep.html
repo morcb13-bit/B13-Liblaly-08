@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図28-2　くぼみを降りきると、光の一歩に着地する</title>
+<meta name="claude:search" content="シュワルツシルト半径を光円錐の上で読む動く図。三つ組 (a, 60, c) は光円錐を平面で切った双曲線の上を降り、表面が r = c² から R = 60² まで縮むと、a が 0 になって光の一歩 60·(0,1,1) に着地する。脱出速度は 60/c、時計の刻みは a/c。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図28-2　くぼみを降りきると、光の一歩に着地する</h1>
+    <div class="sub">模型。重さ R = 60²、表面 r = c²。三つ組 (a, 60, c) は光円錐 a² + b² = c² の上にある</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" style="cursor:grab" aria-label="光円錐の上の双曲線と、縮む星の表面"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="step">一歩縮める</button>
+      <button id="again">最初から</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">表面 r ＝ c²</div><div class="v" id="r-r"></div></div>
+      <div class="cell"><div class="k">脱出速度 60 / c（光 ＝ 1）</div><div class="v" id="r-v"></div></div>
+      <div class="cell"><div class="k">a² ＝ r − R</div><div class="v" id="r-a2"></div></div>
+      <div class="cell"><div class="k">三つ組 (a, 60, c)</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">この歩で引いた奇数 2c − 1</div><div class="v" id="r-o"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>左は光円錐 a² + b² = c²。高さが c、奥行きが a、横が b で、重さを b = 60 の平面として置く。平面が円錐を切った切り口は双曲線になる。星の表面が縮むと、三つ組の点はこの双曲線を降りていく。</p>
+    <p>右は、真上から見た星。同じ 61 個のギャスケットのまま縮む。白い円が r = R = 3,600。</p>
+    <p>一歩ごとに c を 1 減らし、a² からは奇数 2c − 1 を引く。a が整数になる所（白い点）で一度止まる：c = 100, 87, 75, 68, 65, 61。最後に c = 60 で a² がちょうど 0 になり、点は円錐の母線（黄色）の上の (0, 60, 60) ＝ 60 × (0, 1, 1) に着地する。第1章で、円錐の上の点を降ろした先に残ったのと同じ、光の一歩である。</p>
+    <p>下の二本の棒は、その表面の脱出速度 60 / c と、そこに止めた時計の刻み a / c（遠くの時計が 1 刻むあいだ）。表面が降りるほど脱出速度は 1 に近づき、時計の刻みは 0 に近づく。</p>
+    <p class="note">c・a²・奇数はすべて整数の足し引き。棒の長さと、a が整数でない所の点の位置だけは、a² の平方根を小数で出して置いている（観察者側の表示）。星が縮む速さは見やすさのために選んだもので、実際に落ちる速さではない。ドラッグで円錐を回せる。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+// 星：いつも同じ数（61 個）のギャスケット。重さは変えず、間隔と大きさだけが縮む
+const HEX=[]; for(let i=-4;i<=4;i++) for(let j=-4;j<=4;j++) if(Math.abs(i+j)<=4) HEX.push([i+j/2,j*0.866]);
+function star(x,y,R,col){ const u=R/4.55; HEX.forEach(([a,b],k)=>gasket(x+a*u,y+b*u,u*0.98,k%2?1:-1,col)); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+// ---- 整数だけの計算 ----
+const L=60, R=L*L, C0=100; const isSq=v=>{ let s=0,k=0; while(s<v){ s+=k+k+1; k++; } return s===v?k:-1; };   // 奇数を足して平方数か調べる
+let c,a2,odd,hold,done; function reset(){ c=C0; a2=c*c-R; odd=0; hold=14; done=false; read(); }
+function step(){ if(done){ reset(); return; } odd=c+c-1; a2-=odd; c--; if(a2===0){ done=true; hold=60; } else if(isSq(a2)>=0) hold=12; read(); }
+const STOPS=[]; for(let k=C0;k>=L;k--){ const s=isSq(k*k-R); if(s>=0) STOPS.push([s,k]); }
+// ---- 観察者側の表示 ----
+let yaw=-1.0,pit=0.3,drag=null,playing=true,base=0;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pit];cv.setPointerCapture(e.pointerId);}; cv.onpointermove=e=>{ if(drag){yaw=drag[2]+(e.clientX-drag[0])*.008; pit=Math.max(-.2,Math.min(1.4,drag[3]+(e.clientY-drag[1])*.008));} }; cv.onpointerup=cv.onpointercancel=()=>drag=null;
+function P(a,b,h){ const x=b*Math.cos(yaw)+a*Math.sin(yaw), z=-b*Math.sin(yaw)+a*Math.cos(yaw), y=h*Math.cos(pit)-z*Math.sin(pit); return [300+x*2.6,510-y*2.6,z]; }
+function path(pts,col,w,al,dash){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.globalAlpha=al; ctx.setLineDash(dash||[]); ctx.beginPath(); pts.forEach((p,i)=>{const s=P(...p); i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);}); ctx.stroke(); ctx.globalAlpha=1; ctx.setLineDash([]); }
+const HM=106;
+function draw(){ sky();
+  for(let h=10;h<=HM;h+=12){ const p=[]; for(let i=0;i<=72;i++){ const t=i/36*Math.PI; p.push([h*Math.cos(t),h*Math.sin(t),h]); } path(p,'#8fa3c8',1.2,.42); }
+  for(let i=0;i<24;i++){ const t=i/12*Math.PI; path([[0,0,0],[HM*Math.cos(t),HM*Math.sin(t),HM]],'#8fa3c8',1,.26); }
+  const am=Math.sqrt(HM*HM-R);
+  // 重さの平面 b = 60 と、切り口の双曲線
+  const hy=[]; for(let i=-40;i<=40;i++){ const a=am*i/40; hy.push([a,L,Math.sqrt(a*a+R)]); }
+  ctx.fillStyle='#4f7de0'; ctx.globalAlpha=.2; ctx.beginPath(); hy.forEach((p,i)=>{const s=P(...p); i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]);}); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1;
+  path([[-am,L,HM],[-am,L,30],[am,L,30],[am,L,HM]],'#7fa2ff',1,.4,[4,5]);
+  path(hy.slice(0,41),'#6f9dff',2,.4); path(hy.slice(40),'#8db2ff',3.4,1);
+  path([[0,0,0],[0,HM,HM]],'#ffe45c',3,.95);
+  STOPS.forEach(([a,h])=>{ const s=P(a,L,h); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(s[0],s[1],4.5,0,7); ctx.fill(); });
+  const a=Math.sqrt(a2), s=P(a,L,c); gasket(s[0],s[1],done?40:30,c%2?1:-1,done?'#ffe45c':'#ff9d5c');
+  let m=P(0,0,0); text('頂点',m[0]-34,m[1]+6,'#aab3c5',16,'center'); m=P(0,HM,HM); text('母線（光）',m[0]+4,m[1]-12,'#ffe45c',17,'center'); m=P(am,L,HM); text('平面 b = 60（重さ）',m[0],m[1]-14,'#9db8ff',17,'center');
+  // 右：真上から見た星
+  const X=760,Y=250,K=170/(C0*C0); star(X,Y,c*c*K,'#c9b27a'); ctx.strokeStyle='#fff'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(X,Y,R*K,0,7); ctx.stroke();
+  text('真上から見た星',X,52,'#dfe5f0',18,'center'); text('白い円：r ＝ R ＝ 3,600',X,446,'#fff',16,'center');
+  const bar=(y,lab,v,col,num)=>{ text(lab,612,y-9,'#dfe5f0',16); text(num,930,y-9,col,17,'right'); ctx.fillStyle='#25304a'; ctx.fillRect(612,y,318,14); ctx.fillStyle=col; ctx.fillRect(612,y,318*v,14); };
+  bar(520,'脱出速度（右端が光）',L/c,'#ff9d5c',L+' / '+c);
+  const ia=isSq(a2); bar(580,'時計の刻み（右端が遠く）',a/c,'#7cc490',ia>=0?ia+' / '+c:'√'+a2.toLocaleString()+' / '+c);
+  if(done){ text('a² ＝ 0　(0, 60, 60) ＝ 60 ×（0, 1, 1）',24,44,'#ffe45c',24); text('光の一歩に着地。脱出速度は光、時計の刻みは 0',24,74,'#ffe45c',18); }
+  else text('三つ組は双曲線の上を降りていく',24,44,'#8db2ff',22); }
+function read(){ const ia=isSq(a2); $('r-r').textContent=(c*c).toLocaleString()+(done?'（＝ R）':''); $('r-v').textContent=L+' / '+c; $('r-a2').textContent=a2.toLocaleString(); $('r-t').textContent=ia>=0?'('+ia+', 60, '+c+')':'a は整数でない'; $('r-o').textContent=odd||'—'; }
+let last=0,acc=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ acc+=dt; if(acc>=360/$('speed').value){ acc=0; if(hold>0) hold--; else step(); } if(!drag) base+=dt*.0003, yaw+=Math.cos(base)*.00035; } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; };
+$('step').onclick=()=>{ playing=false; $('play').textContent='再生'; step(); }; $('again').onclick=reset;
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

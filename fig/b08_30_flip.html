@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図30-2　地平面を跨ぐと、鼓が二つの椀に替わる</title>
+<meta name="claude:search" content="地平面を越える符号の反転を双曲面で見せる動く図。K = c² − 17² が正なら鼓の形の一葉双曲面、0 なら光円錐、負なら二葉双曲面。ギャスケットが光円錐を横切る直線の上を整数の一歩で進み、2 ずつなら 0 を通らずに跨ぎ、1 ずつなら光円錐に着地してから越える。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図30-2　地平面を跨ぐと、鼓が二つの椀に替わる</h1>
+    <div class="sub">x² + y² − z² = K、K = c² − 17² = r − R。ギャスケットは (x, y, z) = (c, 0, 17)</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" style="cursor:grab" aria-label="符号の反転で一葉双曲面から二葉双曲面に替わる立体"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="one">一歩進める</button>
+      <button id="mode">1 ずつに替える</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">c</div><div class="v" id="r-c"></div></div>
+      <div class="cell"><div class="k">K = c² − 289</div><div class="v" id="r-k"></div></div>
+      <div class="cell"><div class="k">形</div><div class="v" id="r-s"></div></div>
+      <div class="cell"><div class="k">面に乗る整数の点（図の中）</div><div class="v" id="r-n"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>黄色い網が光円錐（K = 0）。ギャスケットは、高さ 17 の横一直線の上を中心の軸へ向かって進む。光円錐は動かない。ギャスケットの乗っている双曲面だけが、一歩ごとに替わる。</p>
+    <p>光円錐の外側では K が正で、鼓の形の一葉双曲面（青）になる。進むほど腰が細くなる。内側では K が負で、上下の椀に分かれた二葉双曲面（赤）になる。ギャスケットは上の椀に乗っている。</p>
+    <p>2 ずつ進むと、K は ＋35 の次に −33 になり、0 を通らずに跨ぐ。1 ずつに替えると、c = 17 でちょうど K = 0 の光円錐に着地し、次の一歩で越える。どちらも有限の歩数で向こう側へ出る。</p>
+    <p class="note">点は、x² + y² − z² がちょうど K になる整数の点だけを置いた。その数は K ごとに違う。一歩のあいだに面がなめらかに変わる所は、二つの整数の形をつなぐための表示。網と点の置き場所は小数の換算（観察者側の表示）。この立体は符号と形の対応を示すもので、ブラックホールの空間の見た目ではない。ドラッグで回せる。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算 ----
+const L=17,R=L*L,C0=26,ZM=22,XM=28; let st=2,c,pts;
+function lattice(K){ const o=[]; for(let x=-XM;x<=XM;x++) for(let y=-XM;y<=XM;y++){ const q=x*x+y*y; if(q>XM*XM) continue; for(let z=-ZM;z<=ZM;z++) if(q-z*z===K) o.push([x,y,z]); } return o; }
+const memo={}; const lat=K=>memo[K]||(memo[K]=lattice(K));
+function reset(){ c=C0; prev=c; mv=1; read(); }
+function step(){ if(c-st<2){ reset(); return; } prev=c; c-=st; mv=0; wait=0; read(); }
+// ---- 観察者側の表示 ----
+let prev,mv,wait=0,yaw=-.35,pit=.24,drag=null,playing=true,ph=0;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,yaw,pit];cv.setPointerCapture(e.pointerId);}; cv.onpointermove=e=>{ if(drag){yaw=drag[2]+(e.clientX-drag[0])*.008; pit=Math.max(-1.3,Math.min(1.3,drag[3]+(e.clientY-drag[1])*.008));} }; cv.onpointerup=cv.onpointercancel=()=>drag=null;
+function P(x,y,z){ const a=x*Math.cos(yaw)-y*Math.sin(yaw), b=x*Math.sin(yaw)+y*Math.cos(yaw), v=z*Math.cos(pit)-b*Math.sin(pit); return [480+a*12.2,392-v*12.2,b]; }
+function ring(r,z,col,w,al){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.globalAlpha=al; ctx.beginPath(); for(let i=0;i<=64;i++){ const s=P(r*Math.cos(i/32*Math.PI),r*Math.sin(i/32*Math.PI),z); i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]); } ctx.stroke(); ctx.globalAlpha=1; }
+function mer(f,z0,z1,col,w,al){ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.globalAlpha=al; for(let j=0;j<24;j++){ const t=j/12*Math.PI; ctx.beginPath(); for(let i=0;i<=24;i++){ const z=z0+(z1-z0)*i/24, r=f(z), s=P(r*Math.cos(t),r*Math.sin(t),z); i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]); } ctx.stroke(); } ctx.globalAlpha=1; }
+function surf(K){ const col=K>0?'#5f93ff':'#ff7b62', f=z=>Math.sqrt(Math.max(0,K+z*z));
+  if(K>0){ const zm=Math.min(ZM,Math.sqrt(XM*XM-K)); mer(f,-zm,zm,col,1.3,.5); for(let i=-5;i<=5;i++) ring(f(zm*i/5),zm*i/5,col,1.3,.5); }
+  else { const z0=Math.sqrt(-K); [1,-1].forEach(s=>{ mer(f,s*z0,s*ZM,col,1.3,s>0?.62:.4); for(let i=1;i<=5;i++){ const z=z0+(ZM-z0)*i/5; ring(f(z),s*z,col,1.3,s>0?.62:.4); } }); } }
+function draw(){ sky(); const ce=prev+(c-prev)*mv, Ke=ce*ce-R, K=c*c-R;
+  mer(z=>Math.abs(z),-ZM,ZM,'#ffe45c',1,K===0&&mv===1?.75:.24); [-22,-16,-10,10,16,22].forEach(z=>ring(Math.abs(z),z,'#ffe45c',1,K===0&&mv===1?.75:.24));
+  if(Math.abs(Ke)>.5) surf(Ke);
+  if(mv===1){ ctx.fillStyle=K>0?'#cfe0ff':K<0?'#ffd2c6':'#ffe45c'; lat(K).forEach(p=>{ const s=P(...p); ctx.globalAlpha=.55-.35*s[2]/XM; ctx.beginPath(); ctx.arc(s[0],s[1],2.7,0,7); ctx.fill(); }); ctx.globalAlpha=1; }
+  let a=P(C0,0,L),b=P(0,0,L); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.setLineDash([6,6]); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); ctx.setLineDash([]);
+  for(let k=C0;k>=2;k-=st){ const s=P(k,0,L); ctx.fillStyle=k>L?'#8db2ff':k<L?'#ff9d8f':'#ffe45c'; ctx.beginPath(); ctx.arc(s[0],s[1],4,0,7); ctx.fill(); }
+  const h=P(L,0,L); ctx.strokeStyle='#ffe45c'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(h[0],h[1],10,0,7); ctx.stroke();
+  const s=P(ce,0,L); gasket(s[0],s[1],32,(c/st)%2?1:-1,'#ff9d5c');
+  const cl=K>0?'#8db2ff':K<0?'#ff9d8f':'#ffe45c'; text(K>0?'一葉双曲面（鼓）：地平面の外':K<0?'二葉双曲面（二つの椀）：地平面の中':'光円錐：地平面の上',28,46,cl,25);
+  text('K = '+(K>0?'＋':K<0?'−':'')+Math.abs(K),28,82,cl,24); if(mv===1&&prev>L&&c<L) text('0 を通らずに、一歩で跨いだ',28,116,'#ffe45c',20); if(K===0&&mv===1) text('ちょうど光円錐に着地した',28,116,'#ffe45c',20);
+  text('黄色の丸：高さ 17 で光円錐を横切る所（c = 17）',28,700,'#ffe45c',16); text(st+' ずつ',932,46,'#dfe5f0',22,'right'); }
+function read(){ const K=c*c-R; $('r-c').textContent=c; $('r-k').textContent=(K>0?'＋':K<0?'−':'')+Math.abs(K); $('r-s').textContent=K>0?'一葉（鼓）':K<0?'二葉（椀）':'光円錐'; $('r-n').textContent=lat(K).length+' 個'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last), v=$('speed').value/4; last=now; if(mv<1) mv=Math.min(1,mv+dt*v/650); else if(playing){ wait+=dt*v; const near=Math.abs(c-L)<=1; if(wait>(near?2200:c-st<2?1800:950)){ wait=0; step(); } } if(playing&&!drag){ ph+=dt*.0003; yaw+=Math.cos(ph)*.0005; } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('one').onclick=()=>{ playing=false; $('play').textContent='再生'; step(); };
+$('mode').onclick=e=>{ st=3-st; e.target.textContent=st===2?'1 ずつに替える':'2 ずつに替える'; reset(); };
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

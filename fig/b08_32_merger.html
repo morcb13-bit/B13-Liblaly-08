@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図32-1　二つのブラックホールが近づき、一つになる</title>
+<meta name="claude:search" content="連星ブラックホールの合体と重力波の動く図。隔たり n を 1 ずつ縮めるのにかかる時間を 4 乗の差で決め、回る向きが光の速さで遅れて外へ届くので、二本の腕が渦を巻いて広がる。最後に一つになって揺れがおさまる。下に受け取る波の形（チャープ）を描く。インスパイラル、重力波。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図32-1　二つのブラックホールが近づき、一つになる</h1>
+    <div class="sub">模型。隔たり n（1 が 0.1R）。n から n − 1 へ縮む時間は n⁴ − (n − 1)⁴、公転の周期² は n³</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="合体するブラックホールと、広がる重力波"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <button id="ctl">波を出さない場合</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">隔たり n（R の何倍か）</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">この一歩の時間 n⁴ − (n − 1)⁴</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">回った数</div><div class="v" id="r-p"></div></div>
+      <div class="cell"><div class="k">波になって出た分（10 万のうち）</div><div class="v" id="r-e"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>黒い二つの円がブラックホール。重さは同じで、R は二つを合わせた重さのシュワルツシルト半径である。まわりに敷いたギャスケットの面の上下が、くぼみの揺れを表す。</p>
+    <p>二つが回ると、揺れの向きも回る。その向きは光の速さでしか伝わらないので、遠くほど古い向きが届き、腕が渦を巻く。二つが入れ替わるだけで同じ形に戻るので、腕は二本になる。</p>
+    <p>波がエネルギーを持ち出すと、隔たりが縮む。近づくほど速く回り、高い波を出し、一歩の時間が短くなる。最後の数周はあっという間に過ぎ、一つになったあとは、揺れがすぐにおさまる。下の線は、面の右端で受け取る揺れである。</p>
+    <p>「波を出さない場合」を押すと、面は揺れず、二つは同じ隔たりで回り続ける。</p>
+    <p class="note">隔たりと時間は整数の 4 乗の差、公転は n³ で決めている。ブラックホールの大きさ・隔たり・波長・波の速さは同じ縮尺で描いた。面の上下は、揺れの強さと向きを高さに置き換えた表示で、本当の伸び縮みは図32-2 のように横向きに起きる。高さの大きさと中央のくぼみの形は、見やすさのために選んだ。n = 12 で合体とし、そのあとの振動の速さとおさまり方は知識の値で描いた。回る角・面の高さは小数の換算（観察者側の表示）。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算 ----
+const N0=50,NE=12, P4=n=>{ const s=n*n; return s*s; };
+const STEP=[]; { let T=0; for(let n=N0;n>NE;n--){ STEP.push({n,T,d:P4(n)-P4(n-1)}); T+=P4(n)-P4(n-1); } STEP.push({n:NE,T,d:0}); }
+// ---- 観察者側の表示：時間は R/c、長さは R ----
+const TU=0.625e-4, om=n=>1/Math.sqrt(2*Math.pow(n/10,3));                     // 知識：重さが同じ二つの 4 乗の式とケプラーの式
+{ let p=0; STEP.forEach(s=>{ s.t=s.T*TU; s.p=p; p+=s.d*TU*om(s.n-.5); }); }
+const TE=STEP[STEP.length-1].t, PE=STEP[STEP.length-1].p, W0=om(N0), WE=.53, TAU=6.2;
+let ctl=false; const last0={i:0};
+function state(t){ if(ctl||t<=0) return {n:N0,p:W0*t,a:ctl?0:12/N0,i:0}; if(t>=TE) return {n:NE,p:PE+WE*(t-TE),a:Math.exp(-(t-TE)/TAU),i:STEP.length-1,m:true};
+  let lo=0,hi=STEP.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; STEP[m].t<=t?lo=m:hi=m; } const s=STEP[lo],e=STEP[hi],f=(t-s.t)/(e.t-s.t), n=s.n-f; return {n,p:s.p+(e.p-s.p)*f,a:12/n,i:lo}; }
+const SC=17.6,CX=480,CY=262,RM=26; let t=0,playing=true,hold=0;
+const VX=[],TRI=[]; { const d=1.3,h=d*.866,idx={}; let j0=Math.ceil(RM/h); for(let j=-j0;j<=j0;j++) for(let i=-40;i<=40;i++){ const x=(i+(j&1?.5:0))*d,y=j*h; if(x*x+y*y<=RM*RM){ idx[i+','+j]=VX.length; VX.push({x,y,r:Math.hypot(x,y),th:Math.atan2(y,x)}); } }
+  for(const k in idx){ const [i,j]=k.split(',').map(Number), a=idx[k], b=idx[(i+1)+','+j], c=idx[(j&1?i+1:i)+','+(j+1)]; if(b!==undefined&&c!==undefined) TRI.push([a,b,c]); } }
+const wave=(r,th,t)=>{ const s=state(t-r); const sh=Math.pow(r/(r+3),2)*(12/(r+9)); return s.a*sh*Math.cos(2*(s.p-th)); };
+function draw(){ sky(); const s=state(t), A=2.3, bx=s.n/20*Math.cos(s.p), by=s.n/20*Math.sin(s.p), mg=!!s.m;
+  const PT=VX.map(v=>{ let z=A*wave(v.r,v.th,t); const w=(x,y,m)=>-m/(Math.hypot(v.x-x,v.y-y)+.9); z+= mg?w(0,0,2.6):w(bx,by,1.4)+w(-bx,-by,1.4); return [CX+v.x*SC,CY-v.y*SC*.52-z*SC*.95,z]; });
+  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  const lay=[[],[],[]]; TRI.forEach(T=>{ const z=(PT[T[0]][2]+PT[T[1]][2]+PT[T[2]][2])/3; lay[z>.16?2:z<-.34?0:1].push(T); });
+  [['#e0744f',.9],['#5670a8',.62],['#8fd0ff',.95]].forEach(([c,al],k)=>{ ctx.fillStyle=c; ctx.globalAlpha=al; ctx.beginPath(); lay[k].forEach(T=>{ const a=PT[T[0]],b=PT[T[1]],d=PT[T[2]],ab=mid(a,b),bd=mid(b,d),da=mid(d,a); [[a,ab,da],[ab,b,bd],[da,bd,d]].forEach(q=>{ ctx.moveTo(q[0][0],q[0][1]); ctx.lineTo(q[1][0],q[1][1]); ctx.lineTo(q[2][0],q[2][1]); ctx.closePath(); }); }); ctx.fill(); }); ctx.globalAlpha=1;
+  const hole=(x,y,R)=>{ const X=CX+x*SC,Y=CY-y*SC*.52+6; ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(X,Y,R*SC,0,7); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2.2; ctx.stroke(); };
+  if(mg) hole(0,0,.95); else (by>0?[[bx,by],[-bx,-by]]:[[-bx,-by],[bx,by]]).forEach(q=>hole(q[0],q[1],.5));
+  text(ctl?'波を出さない：隔たりは変わらない':mg?'一つになった：揺れがおさまっていく':'回りながら近づく',24,40,mg?'#ffe45c':'#8db2ff',22);
+  text('青：持ち上がる　赤：沈む',936,40,'#aab3c5',16,'right');
+  // 受け取る波
+  const x0=60,x1=920,yb=615,TT=TE+RM+45, X=u=>x0+(x1-x0)*u/TT; ctx.fillStyle='#111b30'; ctx.fillRect(x0,530,x1-x0,170); ctx.strokeStyle='#33415f'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x0,yb); ctx.lineTo(x1,yb); ctx.stroke();
+  ctx.strokeStyle='#8fd0ff'; ctx.lineWidth=2.2; ctx.beginPath(); const m=Math.min(t,TT); for(let u=0;u<=m;u+=.35){ const w=state(u-RM), y=yb-(ctl?0:w.a)*66*Math.cos(2*w.p); u?ctx.lineTo(X(u),y):ctx.moveTo(X(u),y); } ctx.stroke();
+  text('面の右端で受け取る揺れ',x0+10,552,'#dfe5f0',16); if(!ctl&&t>TE+RM){ ctx.strokeStyle='#ffe45c'; ctx.setLineDash([5,5]); ctx.beginPath(); ctx.moveTo(X(TE+RM),535); ctx.lineTo(X(TE+RM),698); ctx.stroke(); ctx.setLineDash([]); text('合体',X(TE+RM)+6,692,'#ffe45c',15); }
+  const st=STEP[s.i]; $('r-n').textContent=mg?'一つになった':ctl?N0+'（5.0R）':st.n+'（'+(st.n/10).toFixed(1)+'R）'; $('r-t').textContent=ctl?'縮まない':mg?'—':st.d.toLocaleString(); $('r-p').textContent=mg?(PE/6.283185).toFixed(1)+' 周':(s.p/6.283185).toFixed(1)+' 周'; $('r-e').textContent=ctl?'0':Math.floor(62500/st.n).toLocaleString(); }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ t+=dt*$('speed').value*.0035; if(t>TE+RM+44){ t=0; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{t=0;}; $('ctl').onclick=e=>{ ctl=!ctl; t=0; e.target.textContent=ctl?'波を出す場合に戻す':'波を出さない場合'; };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

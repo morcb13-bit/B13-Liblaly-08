@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図31-2　円盤の光が、影のまわりに輪を作る</title>
+<meta name="claude:search" content="ブラックホールのまわりを回るガスの円盤を、曲がった光で見た姿を描く動く図。奥の円盤は影の上へ持ち上がって見え、裏側へ回り込んだ光が影の縁に細い輪を作る。見る角度を変えられる。ブラックホールの影、降着円盤の見え方、いて座A* と M87*。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図31-2　円盤の光が、影のまわりに輪を作る</h1>
+    <div class="sub">模型。3R〜9R を回るギャスケットの円盤を、図31-1 と同じ整数の歩みで曲がった光で見る</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="ブラックホールの影と円盤の像"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="bend">光を曲げない</button>
+      <label>見る角度 <input id="inc" type="range" min="5" max="85" value="78"></label>
+      <button id="auto">角度を自動で動かす：入</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">見る角度（0° が真上）</div><div class="v" id="r-i"></div></div>
+      <div class="cell"><div class="k">影の直径</div><div class="v" id="r-s"></div></div>
+      <div class="cell"><div class="k">円盤のギャスケット</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">裏へ回り込んだ像</div><div class="v" id="r-m"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>円盤のギャスケットの一つずつについて、そこから目に届く光の道を、図31-1 の歩みから選んで置いた。橙がまっすぐ届いた像、白く小さいのが、ブラックホールの裏へ回り込んでから届いた二つ目の像である。破線は影の縁（直径 5.2R）を示す。</p>
+    <p>横から見ると、奥にある円盤が影の上へ持ち上がって見える。奥の光が、影の上を越えて曲がってくるからである。真上に近い角度では、円盤の内側に、二つ目の像が細い輪になって並ぶ。</p>
+    <p>「光を曲げない」を押すと、奥の円盤は持ち上がらず、ふつうの平たい輪に戻る。黒く抜けるのも、地平面の直径 2R だけになる。</p>
+    <p>こちらへ向かってくる側を明るく、遠ざかる側を暗くした（知識：動く光源は、進む向きに明るくなる）。実際に写真に撮られた輪も、片側が明るい。</p>
+    <p class="note">光の道は整数の格子の上の歩みから作った表で、像の位置・角度・明るさは小数の換算（観察者側の表示）。同じ時刻の円盤を描いていて、光が届くまでの時間の差は入れていない。円盤は透けているものとした。円盤の範囲と個数は見やすさのために選んだ。写真の再現ではない。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算：3N·y² ＝ x³ − 3N·x² ＋ 3N·y0² の上を、いちばん近い格子点を選んで歩く ----
+const DX=[1,1,0,-1,-1,-1,0,1], DY=[0,1,1,1,0,-1,-1,-1];
+function walk(N,y0){ const Q=3*N, C=Q*y0*y0, xs=[0],ph=[0]; let x=0,y=y0,p=0;
+  for(let i=0;i<200000;i++){ const tx=2*Q*y, ty=3*x*x-6*N*x; let bf=Infinity,bk=0,b=-1;
+    for(let j=0;j<8;j++){ const dx=DX[j],dy=DY[j]; if(dx*tx+dy*ty<=0) continue; const X=x+dx,Y=y+dy,f=Math.abs(Q*Y*Y-(X*X*X-Q*X*X+C)),k=Y>=0?-dx:dx; if(f<bf||(f===bf&&k<bk)){bf=f;bk=k;b=j;} }
+    const dx=DX[b],dy=DY[b],fx=ty/(2*Q),ym=y+dy/2; p+=(dx*ym+dy*fx)/(ym*ym+fx*fx); x+=dx; y+=dy; xs.push(x); ph.push(p);   // 角度だけは観察者側の小数
+    if(x>=Q) return {xs,ph,falls:true}; if(x<=0) return {xs,ph,falls:false}; } return {xs,ph,falls:false}; }
+
+// ---- 光の道の表：回った角 φ ごとに、狙う距離 b ＝ 3N/y0 の光がどこ（x ＝ 3N·R/r）にいるか ----
+const N=300,Q=3*N,NP=96,YL=[]; for(let y0=Math.round(Q/14);y0<=Math.round(Q/.12);y0+=y0<420?1:(y0<900?6:120)) YL.push(y0);
+const TAB=YL.map(y0=>{ const w=walk(N,y0), o=new Float32Array(2*NP+1); let i=0; for(let k=0;k<=2*NP;k++){ const p=k*Math.PI/NP; while(i<w.ph.length-1&&w.ph[i+1]<p) i++; if(i>=w.ph.length-1) o[k]=w.falls?1e4:-1; else { const a=w.ph[i],b=w.ph[i+1]; o[k]=w.xs[i]+(w.xs[i+1]-w.xs[i])*(p-a)/(b-a||1); } } return o; });
+function findB(p,r){ const x=Q/r, f=p/Math.PI*NP, k=Math.min(2*NP-1,Math.floor(f)), g=f-k, v=j=>{ const a=TAB[j][k],b=TAB[j][k+1]; return a<0||b<0?-1:a+(b-a)*g; }; let lo=0,hi=YL.length-1; if(v(hi)<x) return 0; while(hi-lo>1){ const m=(lo+hi)>>1; if(v(m)<x) lo=m; else hi=m; } const a=v(lo),b=v(hi), h=a<0||b>5e3?1:(x-a)/(b-a||1); return Q/(YL[lo]+(YL[hi]-YL[lo])*Math.max(0,Math.min(1,h))); }
+const G=[]; [3.1,3.6,4.2,4.9,5.7,6.6,7.6,8.7].forEach((r,j)=>{ const n=Math.round(14*r); for(let k=0;k<n;k++) G.push({r,a:(k+j*.37)/n*2*Math.PI}); });
+// ---- 観察者側の表示 ----
+let inc=78,auto=true,bend=true,playing=true,time=0,dir=-1; const X=480,Y=372,U=37,BC=Math.sqrt(27)/2;
+function draw(){ sky(); const i=inc*Math.PI/180, si=Math.sin(i), ci=Math.cos(i), back=[],front=[],sec=[]; let m=0;
+  G.forEach((g,k)=>{ const a=g.a+time*.9/Math.pow(g.r,1.5), sx=Math.sin(a), sy=Math.cos(a)*ci, dz=Math.cos(a)*si, p=Math.acos(Math.max(-1,Math.min(1,dz))), L=Math.hypot(sx,sy)||1e-6;   // dz>0 が手前
+    const v=1/Math.sqrt(2*g.r), dop=Math.pow(1/(1+v*Math.sin(a)*si),3), al=Math.max(.22,Math.min(1,.62*dop)), up=k%2?1:-1;
+    if(!bend){ const x=sx*g.r,y=sy*g.r; if(dz<0&&x*x+y*y<1) return; (dz>0?front:back).push([x,y,al,up,g.r]); return; }
+    const b=findB(p,g.r); (dz>0?front:back).push([sx/L*b,sy/L*b,al,up,g.r]);
+    const b2=findB(2*Math.PI-p,g.r); if(b2>0){ m++; sec.push([-sx/L*b2,-sy/L*b2,al,up]); } });
+  const rs=bend?BC:1; const put=(q,s,c)=>{ ctx.globalAlpha=q[2]; gasket(X+q[0]*U,Y+q[1]*U,s,q[3],c); ctx.globalAlpha=1; };
+  if(bend){ ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(X,Y,rs*U,0,7); ctx.fill(); }
+  back.forEach(q=>put(q,16,q[4]<4?'#ffd08a':'#ff9d4d'));
+  if(!bend){ ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(X,Y,rs*U,0,7); ctx.fill(); }
+  sec.forEach(q=>put(q,8,'#ffffff'));
+  ctx.setLineDash([5,7]); ctx.strokeStyle='#8a93a6'; ctx.lineWidth=1.4; ctx.beginPath(); ctx.arc(X,Y,rs*U,0,7); ctx.stroke(); ctx.setLineDash([]);
+  front.forEach(q=>put(q,16,q[4]<4?'#ffd08a':'#ff9d4d'));
+  text(bend?'曲がった光で見た姿':'光がまっすぐ進むとしたときの姿',24,40,bend?'#ffd08a':'#8db2ff',22); text('見る角度 '+Math.round(inc)+'°',936,40,'#dfe5f0',20,'right');
+  text('橙：円盤　白：裏へ回り込んで届いた像　破線：'+(bend?'影の縁 5.2R':'地平面 2R'),24,700,'#aab3c5',16);
+  $('r-i').textContent=Math.round(inc)+'°'; $('r-s').textContent=bend?'5.196 R':'2 R'; $('r-n').textContent=G.length+' 個'; $('r-m').textContent=bend?m+' 個':'なし'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last), s=$('speed').value/4; last=now; if(playing){ time+=dt*.006*s; if(auto){ inc+=dir*dt*.004*s; if(inc<8){inc=8;dir=1;} if(inc>84){inc=84;dir=-1;} $('inc').value=inc; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('bend').onclick=e=>{ bend=!bend; e.target.textContent=bend?'光を曲げない':'光を曲げる'; };
+const setA=v=>{ auto=v; $('auto').textContent='角度を自動で動かす：'+(v?'入':'切'); }; $('auto').onclick=()=>setA(!auto); $('inc').oninput=e=>{ setA(false); inc=+e.target.value; };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

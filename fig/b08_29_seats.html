@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図29-1　二つの席が重なると、円軌道がなくなる</title>
+<meta name="claude:search" content="ブラックホールのまわりを回るギャスケットの道を、整数の 3 次曲線の上を歩くオートマトンで描く動く図。回る勢いを下げると、安定な席と不安定な席が半径 3R で重なって消え、ギャスケットは回りながら地平面へ落ちる。最後の安定な円軌道 ISCO。ニュートンの円錐曲線に切り替えると、どれも閉じる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図29-1　二つの席が重なると、円軌道がなくなる</h1>
+    <div class="sub">模型。3N·y² ＝ s³ − 3m·s ＋ C（N = 720、s ＝ x − N、近さ x ＝ 3N·R / r）</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="左は 3 次曲線、右はブラックホールのまわりの道"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="next">勢いを下げる</button>
+      <button id="newt">ニュートンに切り替える</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">m（符号で席の数が決まる）</div><div class="v" id="r-m"></div></div>
+      <div class="cell"><div class="k">円軌道の席</div><div class="v" id="r-s"></div></div>
+      <div class="cell"><div class="k">C（道のあいだ変わらない）</div><div class="v" id="r-c"></div></div>
+      <div class="cell"><div class="k">いまの距離 r</div><div class="v" id="r-r"></div></div>
+      <div class="cell"><div class="k">中心のまわりを回った数</div><div class="v" id="r-n"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>右は、ブラックホールのまわりを回るギャスケット。黒い円の縁が地平面 r = R、破線が r = 3R。左は、同じ動きを「中心への近さ」（横）と「近づく速さ」（縦）で描いた曲線である。ギャスケットは、この曲線にいちばん近い格子点を一歩ずつ歩く。</p>
+    <p>曲線の輪が閉じていれば、近づいては離れ、回り続ける。青い点が安定な席、赤い点が不安定な席で、ちょうどその距離なら円軌道になる。</p>
+    <p>回る勢いを一段下げるごとに、二つの席は s = −d と s = +d から近づく。m = 0 で r = 3R に重なり、m が負になると席がなくなる。最後の二段では、曲線が閉じずに、ギャスケットは回りながら地平面まで落ちる。</p>
+    <p>「ニュートンに切り替える」を押すと、3 乗の項が外れて左の曲線は楕円になり、同じ始まりのどの段でも閉じる。</p>
+    <p class="note">曲線の上の歩みは、整数の足し算・掛け算と比較だけで決めている。角度と時間（中心と結ぶ線が掃いた面積で数える）は、歩いた一歩ごとに小数で足した観察者側の表示。段の下げ方は見やすさのために選んだもので、時間は落ちる本人の時計で数えている。地平面の中は描かない。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算：3N·y² ＝ s³ − 3m·s ＋ C（s ＝ x − N）の上を、いちばん近い格子点を選んで歩く ----
+const N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(N,m,s0,newton){ const Q=3*N, x0=N+s0, K=3*(N*N-m), C=-(s0*s0*s0-3*m*s0), C2=Q*x0*x0-K*x0;
+  const g=newton?(x=>-Q*x*x+K*x+C2):(x=>{const s=x-N; return s*s*s-3*m*s+C;}), dg=newton?(x=>-2*Q*x+K):(x=>{const s=x-N; return 3*s*s-3*m;});
+  const xs=[x0],ys=[0],ph=[0],ta=[0]; let x=x0,y=0,p=0,t=0;
+  for(let i=1;i<60000;i++){ const tx=2*Q*y, ty=dg(x); let b=null;
+    for(const [dx,dy] of N8){ if(dx*tx+dy*ty<=0) continue; const Y=y+dy, f=Math.abs(Q*Y*Y-g(x+dx)), k=Y>=0?-dx:dx; if(!b||f<b[0]||(f===b[0]&&k<b[1])) b=[f,k,dx,dy]; }
+    if(!b) break; const dx=b[2],dy=b[3], fx=ty/(2*Q), ym=y+dy/2, d=ym*ym+fx*fx;
+    const dp=d?(dx*ym+dy*fx)/d:0; p+=dp; x+=dx; y+=dy; const r=3*N/x; t+=dp*r*r;            // 角度と時間（掃いた面積）だけは観察者側の小数
+    xs.push(x); ys.push(y); ph.push(p); ta.push(t);
+    if(x>=3*N) return {xs,ys,ph,ta,C:newton?C2:C,falls:true};
+    if((x===x0&&y===0)||(y===0&&Math.abs(x-x0)<=1&&i>8)) return {xs,ys,ph,ta,C:newton?C2:C,falls:false}; }
+  return {xs,ys,ph,ta,C,falls:false}; }
+
+const N=720, ST=[[320*320,-400],[180*180,-276],[80*80,-120],[0,-60],[-80*80,-150]];
+let st=0,newton=false,W,loops,tau,i,hold,playing=true,trail;
+function start(k){ st=k%ST.length; W=walk(N,ST[st][0],ST[st][1],newton); loops=0; tau=0; i=0; hold=0; trail=[]; read(); }
+const TT=()=>W.ta[W.ta.length-1], PH=()=>W.ph[W.ph.length-1];
+let life=0; function tick(dt){ if(hold>0){ hold-=dt; if(hold<=0) start(st+1), life=0; return; } tau+=dt; life+=dt;
+  while(true){ const T=loops*TT(); if(i<W.ta.length-1&&W.ta[i+1]+T<=tau){ const p0=W.ph[i],x0=W.xs[i]; i++; const dp=W.ph[i]-p0,n=Math.max(1,Math.ceil(dp/.06)); for(let k=1;k<=n;k++) trail.push([x0+(W.xs[i]-x0)*k/n,p0+dp*k/n+loops*PH()]); }
+    else if(i===W.ta.length-1){ if(W.falls){ hold=170; break; } loops++; i=0; } else break; }
+  if(trail.length>9000) trail.splice(0,trail.length-9000);
+  if(!W.falls&&life>1500){ life=0; start(st+1); } }
+// ---- 観察者側の表示 ----
+const X=705,Y=375,U=30.5, LX=x=>34+(x-180)*0.315, LY=y=>330-y*0.86;
+function pos(x,p){ const r=3*N/x*U; return [X+r*Math.cos(p),Y-r*Math.sin(p)]; }
+function draw(){ sky(); const [m,s0]=ST[st], C=W.C;
+  // 左：曲線
+  ctx.save(); ctx.beginPath(); ctx.rect(24,110,420,440); ctx.clip();
+  ctx.fillStyle='#111b30'; ctx.fillRect(24,110,420,440); ctx.strokeStyle='#33415f'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(24,LY(0)); ctx.lineTo(444,LY(0)); ctx.stroke();
+  ctx.setLineDash([5,6]); ctx.strokeStyle='#dfe5f0'; ctx.globalAlpha=.6; ctx.beginPath(); ctx.moveTo(LX(N),110); ctx.lineTo(LX(N),550); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle='#8db2ff'; ctx.globalAlpha=.75; ctx.lineWidth=2; ctx.beginPath(); W.xs.forEach((x,k)=>k?ctx.lineTo(LX(x),LY(W.ys[k])):ctx.moveTo(LX(x),LY(W.ys[k]))); ctx.stroke(); ctx.globalAlpha=1;
+  const d=m>=0?Math.round(Math.sqrt(m)):-1;
+  if(newton){ dot(LX((N*N-m)/(2*N)),LY(0),'#6f9dff'); }
+  else if(d>0){ dot(LX(N-d),LY(0),'#6f9dff'); dot(LX(N+d),LY(0),'#ff7b72'); } else if(d===0) dot(LX(N),LY(0),'#ffe45c');
+  gasket(LX(W.xs[i]),LY(W.ys[i]),24,i%2?1:-1,'#ff9d5c'); ctx.restore();
+  text('r = 3R',LX(N),572,'#dfe5f0',15,'center'); text('← 遠い',30,572,'#aab3c5',15); text('中心に近い →',444,572,'#aab3c5',15,'right'); text('縦：近づく速さ（上）・離れる速さ（下）',30,102,'#aab3c5',15);
+  if(newton) text('青：円軌道の席（いつも一つ）',30,606,'#8db2ff',16);
+  else { text('青：安定な席',30,606,'#8db2ff',16); text('赤：不安定な席',160,606,'#ff9d8f',16); }
+  // 右：道
+  const ring=(r,c,w,ds)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.setLineDash(ds||[]); ctx.beginPath(); ctx.arc(X,Y,r*U,0,7); ctx.stroke(); ctx.setLineDash([]); };
+  ring(3,'#dfe5f0',1.4,[6,6]);
+  ctx.save(); ctx.beginPath(); ctx.rect(452,84,508,600); ctx.clip(); ctx.strokeStyle='#ff9d5c'; ctx.lineWidth=2; ctx.globalAlpha=.75; ctx.beginPath(); trail.forEach(([x,p],k)=>{ const q=pos(x,p); k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }); ctx.stroke(); ctx.globalAlpha=1; ctx.restore();
+  ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(X,Y,U,0,7); ctx.fill(); ring(1,'#fff',2.4);
+  const nx=Math.min(i+1,W.xs.length-1), sp=W.ta[nx]-W.ta[i], fr=sp>0?Math.max(0,Math.min(1,(tau-loops*TT()-W.ta[i])/sp)):0, q=pos(W.xs[i]+(W.xs[nx]-W.xs[i])*fr,W.ph[i]+(W.ph[nx]-W.ph[i])*fr+loops*PH()); if(!(W.falls&&i===W.xs.length-1)) gasket(q[0],q[1],24,i%2?1:-1,'#ffb27d');
+  text('r = 3R',X+2.2*U,Y-2.3*U-8,'#dfe5f0',15); text('地平面 R',X,Y+U+18,'#fff',14,'center');
+  const msg=newton?'ニュートン：3 乗の項がないので、道は閉じる':m>0?'席が二つ：近づいては離れ、回り続ける':m===0?'席が 3R で重なった：戻る道がない':'席がない：回りながら落ちる';
+  text((st+1)+' 段目 / 5',24,42,'#aab3c5',18); text(msg,130,42,newton||m>0?'#8db2ff':'#ffe45c',22);
+  if(hold>0) text('地平面に着いた',X,Y-3.6*U,'#ffe45c',20,'center'); }
+function dot(x,y,c){ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x,y,7,0,7); ctx.fill(); }
+const F=v=>(v<0?'−':'')+Math.abs(v).toLocaleString();
+function read(){ const m=ST[st][0], d=m>=0?Math.round(Math.sqrt(m)):0, R=x=>(3*N/x).toFixed(2)+'R'; $('r-m').textContent=(m>0?'＋':'')+F(m); $('r-s').textContent=newton?'1 つ（'+R((N*N-m)/(2*N))+'）':m>0?R(N-d)+' と '+R(N+d):m===0?'3R で重なる':'なし'; $('r-c').textContent=F(W.C); }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing) tick(dt*$('speed').value*0.028); draw();
+  $('r-r').textContent=(3*N/W.xs[i]).toFixed(2)+' R'; $('r-n').textContent=((W.ph[i]+loops*PH())/6.283185).toFixed(1)+' 周'; requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; };
+$('next').onclick=()=>{ life=0; start(st+1); }; $('newt').onclick=e=>{ newton=!newton; life=0; e.target.textContent=newton?'一般相対性理論に戻す':'ニュートンに切り替える'; start(st); };
+start(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

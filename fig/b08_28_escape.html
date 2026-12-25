@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図28-1　縮むほど、外へ出る道が閉じていく</title>
+<meta name="claude:search" content="重さを変えずに星を 1 ずつ縮め、表面から 25 通りの速さでギャスケットを投げ出す動く図。整数の円錐曲線の上を歩き、面積で時間を数える。星の半径が 36 を切ると出口が 1 本ずつ閉じ、シュワルツシルト半径 24 で放物線に光の速さが要り、出口がなくなる。脱出速度、ニュートンの見方。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図28-1　縮むほど、外へ出る道が閉じていく</h1>
+    <div class="sub">模型・ニュートンの数え方。重さ R = 24 のまま、星の半径 q を 1 ずつ縮める。表面での速さ² ＝（12 + a）/ q（光 ＝ 1）</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="縮む星から投げ出したギャスケットの道"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="next">1 縮める</button>
+      <label>星の半径 q <input id="qin" type="range" min="18" max="40" value="40"></label>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">星の半径 q（重さ R = 24）</div><div class="v" id="r-q"></div></div>
+      <div class="cell"><div class="k">放物線（脱出）に要る速さ²</div><div class="v" id="r-p"></div></div>
+      <div class="cell"><div class="k">光より遅い速さで外へ出る道</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">光の速さで投げた道</div><div class="v" id="r-l"></div></div>
+      <div class="cell"><div class="k">光の道の 速さ² − 24/r（保存）</div><div class="v" id="r-e"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>星の表面の右端 (q, 0) から、表面に沿った向き（画面の上）へ 25 通りの速さでギャスケットを投げ出す。道は図3-1 と同じ円錐曲線で、a = 0〜11 は楕円（青）、a = 12 は放物線（橙）、a = 13〜24 は双曲線（赤）。光の速さちょうどの道を黄色で示す。光より速い速さが要る道は、灰色の点線だけにして何も投げない。</p>
+    <p>星は 61 個のギャスケットの集まりで描いた。数を変えないので重さは同じで、縮むのは間隔と大きさだけである。白い円が半径 24 ＝ R を示す。</p>
+    <p>星を縮めると、同じ形の道に要る速さが上がる。q = 36 からは、1 縮めるごとに、光より遅い速さで外へ出る道が 1 本ずつ減る。q = 24 で放物線に要る速さがちょうど光になり、光より遅い速さで外へ出る道は 0 本になる。q が 24 より小さいと、光の道も楕円になる。</p>
+    <p>これはニュートンの力学で、光を粒のように投げた場合の数え方である。一般相対性理論では、R の円から外へは、途中まで昇ることもできない（本文）。</p>
+    <p class="note">道は整数の格子の上を、曲線にいちばん近い点を選んで一歩ずつ歩く。時間は、中心と結ぶ線が掃いた面積で数え（第4章）、全部のギャスケットに同じ時刻を使う。ギャスケットは一歩ごとに向きを裏返す。画面の外へ出た楕円の道は、画面の外で折り返している。画面に置く換算だけが小数（観察者側の表示）。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+// 星：いつも同じ数（61 個）のギャスケット。重さは変えず、間隔と大きさだけが縮む
+const HEX=[]; for(let i=-4;i<=4;i++) for(let j=-4;j<=4;j++) if(Math.abs(i+j)<=4) HEX.push([i+j/2,j*0.866]);
+function star(x,y,R,col){ const u=R/4.55; HEX.forEach(([a,b],k)=>gasket(x+a*u,y+b*u,u*0.98,k%2?1:-1,col)); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+// ---- 整数だけの計算 ----
+const R=24, N8=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+function walk(q,a){ let x=q,y=0; const p=[[x,y]], A=[0], xmin=-24*q, ymax=6*q;
+  for(let it=0;it<9000;it++){ const u=q*(12+a)-a*x, tx=-288*y, ty=288*x+2*a*u; let b=null;
+    for(const [dx,dy] of N8){ if(dx*tx+dy*ty<=0) continue; const nx=x+dx,ny=y+dy,un=q*(12+a)-a*nx; if(un<0) continue;
+      const f=Math.abs(144*(nx*nx+ny*ny)-un*un), k=[f,-dx,dy<0?-dy:dy];
+      if(!b||k[0]<b[0][0]||(k[0]===b[0][0]&&(k[1]<b[0][1]||(k[1]===b[0][1]&&k[2]<b[0][2])))) b=[k,nx,ny]; }
+    if(!b) return {p,A,closed:false};
+    A.push(A[A.length-1]+x*b[2]-y*b[1]); x=b[1]; y=b[2]; p.push([x,y]);   // 掃いた面積（2 倍）を足していく
+    if(x===q&&y===0) return {p,A,closed:true};
+    if(x<xmin||y>ymax||y<-ymax) return {p,A,closed:false}; }
+  return {p,A,closed:false}; }
+const memo={}; function roads(q){ if(!memo[q]){ memo[q]=[]; for(let a=0;a<25;a++) memo[q].push(walk(q,a)); } return memo[q]; }
+let q=40, t=0, idx=new Array(25).fill(0), playing=true, hold=0;
+const TEND=560;
+function setQ(v){ q=v; t=0; hold=0; idx.fill(0); $('qin').value=q; read(); }
+function tick(){ t+=1; const W=roads(q);
+  for(let a=0;a<25&&12+a<=q;a++){ const w=W[a], h2=t*t*q*(12+a);              // 掃いた面積² ≤ t²·q(12+a)
+    while(idx[a]<w.A.length-1 && w.A[idx[a]+1]*w.A[idx[a]+1]<=h2) idx[a]++; }
+  if(t>=TEND) setQ(q>18?q-1:40); }
+// ---- 観察者側の表示 ----
+const S=3.5, px=x=>720+x*S, py=y=>360-y*S;
+const COL=a=>a<12?'#6f9dff':(a===12?'#f0a83a':'#ff7b72');
+function draw(){ sky(); const W=roads(q);
+  for(let a=0;a<25;a++){ const w=W[a], ok=12+a<=q, li=12+a===q; ctx.beginPath(); ctx.setLineDash(ok?[]:[3,7]);
+    ctx.strokeStyle=li?'#ffe45c':(ok?COL(a):'#8a93a6'); ctx.globalAlpha=li?.95:(ok?.42:.38); ctx.lineWidth=li?2.6:1.5;
+    for(let i=0;i<w.p.length;i++){ const [x,y]=w.p[i]; i?ctx.lineTo(px(x),py(y)):ctx.moveTo(px(x),py(y)); if(x<-230) break; } ctx.stroke(); }
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  star(px(0),py(0),q*S,'#c9b27a');
+  ctx.strokeStyle='#fff'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(px(0),py(0),R*S,0,7); ctx.stroke();
+  for(let a=0;a<25&&12+a<=q;a++){ const w=W[a], i=idx[a], [x,y]=w.p[i]; if(i===w.p.length-1&&!w.closed) continue;
+    if(i===w.p.length-1&&w.closed) continue;                                  // 表面に戻った
+    const li=12+a===q; gasket(px(x),py(y),li?26:17,i%2?1:-1,li?'#ffe45c':COL(a)); }
+  text('半径 24 ＝ R',px(0),py(0)+Math.max(q,R)*S+26,'#fff',17,'center');
+  const n=count();
+  text('外へ出る道　残り '+n+' 本',24,44,n?'#ff9d8f':'#ffe45c',26);
+  text(q>36?'光は 25 本のどれよりも速い':q>24?'光の道は双曲線：減速しながら外へ出ていく':(q===24?'光の道は放物線：脱出速度がちょうど光':'光の道は楕円：昇って、向きを変え、戻ってくる'),24,76,'#ffe45c',18);
+  text('青：戻る楕円　橙：放物線　赤：出ていく双曲線　灰の点線：光より速い速さが要る道',24,700,'#aab3c5',16); }
+function count(){ let n=0; roads(q).forEach((w,a)=>{ if(!w.closed&&12+a<q) n++; }); return n; }
+function read(){ $('r-q').textContent=q+(q===24?'（＝ R）':''); $('r-p').textContent='24 / '+q+(q===24?' ＝ 光':(q<24?'（光より速い）':'')); $('r-n').textContent=count()+' / 13 本';
+  const a=q-12; $('r-l').textContent=a>24?'25 本より速い':('a = '+a+(a<12?'（楕円）':a===12?'（放物線）':'（双曲線）')); $('r-e').textContent=(q<24?'−'+(24-q):q-24)+' / '+q; }
+let last=0,acc=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ acc+=dt*$('speed').value/32; while(acc>=1){ acc--; tick(); } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; };
+$('next').onclick=()=>setQ(q>18?q-1:40); $('qin').oninput=e=>setQ(+e.target.value);
+read(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

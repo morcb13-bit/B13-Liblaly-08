@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図32-2　重力波が通ると、輪が縦横に伸び縮みする</title>
+<meta name="claude:search" content="重力波が検出器を通る様子の動く図。輪に並べたギャスケットが、横に伸びると縦に縮み、次に逆になる。L 字の二本の腕の長さの差が波の形になる。GW150914 と同じ重さの組で計算した、35 Hz から合体までの約 0.2 秒を引き伸ばして見せる。LIGO、チャープ。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図32-2　重力波が通ると、輪が縦横に伸び縮みする</h1>
+    <div class="sub">最初の重力波 GW150914 と同じ重さで計算した波。0.2 秒を約 100 倍に引き伸ばし、伸び縮みは 6 × 10²⁰ 倍に誇張</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="伸び縮みするギャスケットの輪と、検出器の二本の腕"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">合体までの時間</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">波の振動数</div><div class="v" id="r-f"></div></div>
+      <div class="cell"><div class="k">二つの隔たり</div><div class="v" id="r-a"></div></div>
+      <div class="cell"><div class="k">4 km の腕の伸び縮み</div><div class="v" id="r-h"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>左は、何もない空間に輪に並べたギャスケット。波は画面の奥から手前へ通る。横に伸びるときは縦に縮み、次の半分で逆になる。破線が、波がないときの輪である。</p>
+    <p>右は、直角に向けた同じ長さの腕を持つ検出器。両端のギャスケットが鏡にあたる。一方の腕が伸びるとき、もう一方は縮むので、その差を光で測る。</p>
+    <p>下の線は、二本の腕の差。だんだん速く、高くなり、合体のあとに消える。この形はチャープ（さえずり）と呼ばれる。</p>
+    <p class="note">線は、4 乗の式から計算したもので、観測データではない。重さは地球で受け取る波から求めた値（二つの組み合わせを表す量が太陽の 30 倍、合計 70.6 倍）を使った。合体のあとの振動（約 250 Hz、4 ミリ秒でおさまる）は知識の値。輪と腕の動きは小数の換算（観察者側の表示）。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 観察者側の計算：4 乗の式を秒と Hz に直したもの（知識） ----
+const GC=1.32712440018e20/Math.pow(299792458,3), Mc=30*GC, Mt=70.6*GC, KF=Math.pow(5/256,3/8)*Math.pow(Mc,-5/8)/Math.PI;
+const fOf=u=>KF*Math.pow(u,-3/8), T35=Math.pow(KF/35,8/3), UE=Math.pow(KF/250,8/3), PH=u=>-2*Math.PI*KF*(8/5)*Math.pow(u,5/8);   // u：合体までの秒
+const hp=x=>{ if(x<-UE){ const u=-x; return {f:fOf(u),a:Math.pow(fOf(u)/250,2/3),p:PH(u)}; } const d=x+UE; return {f:250,a:Math.exp(-d/.004),p:PH(UE)+2*Math.PI*250*d,m:true}; };
+const X0=-T35,X1=.03; let x=X0,playing=true; const RG=[]; for(let i=0;i<36;i++) RG.push(i/36*2*Math.PI); for(let i=0;i<18;i++) RG.push(-(i/18*2*Math.PI)-.1);
+function draw(){ sky(); const w=hp(x), h=w.a*Math.cos(w.p)*.30;
+  const cx=235,cy=250,R=150; ctx.setLineDash([5,6]); ctx.strokeStyle='#8a93a6'; ctx.lineWidth=1.4; [R,R/2].forEach(r=>{ ctx.beginPath(); ctx.arc(cx,cy,r,0,7); ctx.stroke(); }); ctx.setLineDash([]);
+  RG.forEach((a,i)=>{ const r=i<36?R:R/2; gasket(cx+r*Math.cos(a)*(1+h),cy-r*Math.sin(a)*(1-h),i<36?20:16,i%2?1:-1,i<36?'#ff9d5c':'#ffd08a'); });
+  text('輪に並べたギャスケット',cx,40,'#dfe5f0',18,'center'); text(h>.02?'横に伸び、縦に縮む':h<-.02?'横に縮み、縦に伸びる':'もとの形',cx,474,h>.02?'#8fd0ff':h<-.02?'#ff9d8f':'#aab3c5',18,'center');
+  const ox=560,oy=410,L=270,lx=L*(1+h),ly=L*(1-h); ctx.lineWidth=7; ctx.strokeStyle='#8fd0ff'; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox+lx,oy); ctx.stroke(); ctx.strokeStyle='#ff9d8f'; ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ox,oy-ly); ctx.stroke();
+  ctx.setLineDash([4,5]); ctx.strokeStyle='#8a93a6'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(ox+L,oy-34); ctx.lineTo(ox+L,oy+34); ctx.moveTo(ox-34,oy-L); ctx.lineTo(ox+34,oy-L); ctx.stroke(); ctx.setLineDash([]);
+  gasket(ox,oy,34,1,'#ffe45c'); gasket(ox+lx,oy,32,-1,'#ff9d5c'); gasket(ox,oy-ly,32,1,'#ff9d5c'); text('検出器の二本の腕（4 km）',745,40,'#dfe5f0',18,'center'); text('破線：もとの長さ',745,474,'#aab3c5',16,'center');
+  const a0=60,a1=920,yb=605,XX=v=>a0+(a1-a0)*(v-X0)/(X1-X0); ctx.fillStyle='#111b30'; ctx.fillRect(a0,512,a1-a0,184); ctx.strokeStyle='#33415f'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(a0,yb); ctx.lineTo(a1,yb); ctx.stroke();
+  [-.15,-.1,-.05,0].forEach(v=>{ ctx.beginPath(); ctx.moveTo(XX(v),512); ctx.lineTo(XX(v),696); ctx.stroke(); text(v===0?'合体':v+' 秒',XX(v)+4,691,v===0?'#ffe45c':'#aab3c5',14); });
+  ctx.strokeStyle='#8fd0ff'; ctx.lineWidth=2.4; ctx.beginPath(); let f=true; for(let v=X0;v<=x;v+=.00025){ const q=hp(v), y=yb-q.a*Math.cos(q.p)*72; f?ctx.moveTo(XX(v),y):ctx.lineTo(XX(v),y); f=false; } ctx.stroke(); text('二本の腕の差（計算）',a0+10,534,'#dfe5f0',16);
+  $('r-t').textContent=w.m?'一つになった':(-x*1000).toFixed(0)+' ミリ秒'; $('r-f').textContent=Math.round(w.f)+' Hz'; $('r-a').textContent=w.m?'—':Math.round(Math.cbrt(Mt/Math.pow(Math.PI*w.f,2))*299792.458).toLocaleString()+' km'; $('r-h').textContent=(w.a*4).toFixed(1)+' × 10⁻¹⁸ m'; }
+let last=0,hold=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ if(x<X1) x+=dt*$('speed').value*2.6e-6; else if((hold+=dt)>1800){ hold=0; x=X0; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{x=X0;};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

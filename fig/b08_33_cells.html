@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図33-1　面積の升は、減らせない</title>
+<meta name="claude:search" content="二つのブラックホールの合体を、面積の升で数える動く図。重さ M の面積を一辺 M の三角形の M² 個の升で表し、合体でできる重さを 1 ずつ減らすと、もとの升が入りきらなくなる所が下限になる。3 と 4 なら 5 がちょうど下限。ホーキングの面積定理とピタゴラス数。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図33-1　面積の升は、減らせない</h1>
+    <div class="sub">重さ M の地平面を、一辺 M の三角形に並ぶ M² 個の升で表す（回転していない場合）</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="面積の升で数えるブラックホールの合体"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="step">波を 1 出す</button>
+      <span id="pairs" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">もとの升の合計</div><div class="v" id="r-s"></div></div>
+      <div class="cell"><div class="k">できた重さ m と升 m²</div><div class="v" id="r-m"></div></div>
+      <div class="cell"><div class="k">波になって出た重さ</div><div class="v" id="r-w"></div></div>
+      <div class="cell"><div class="k">増えた升</div><div class="v" id="r-d"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>はじめに、二つのブラックホールを二つの三角形で置く。重さ 3 なら 9 個、重さ 4 なら 16 個の升になる。一つになると、もとの升は全部、新しい三角形の中へ移る。白い升は、合体で新しく増えた面積である。</p>
+    <p>波を 1 出すごとに、できた重さが 1 減り、三角形の一辺が 1 短くなる。白い升が減っていき、3 と 4 の場合は、m = 5 で白い升がちょうど 0 になる。9 ＋ 16 ＝ 25 のピタゴラス数である。</p>
+    <p>そこからさらに 1 減らすと、もとの升が入りきらない。はみ出した升を赤で示す。面積が減ることになるので、この合体は起きない。</p>
+    <p>2 と 3 のように、ちょうど埋まる整数がない組もある。36 と 29 は、2015 年の合体 GW150914 の重さである。実際にできたのは 62 で、升は大きく増えた。</p>
+    <p class="note">升の数と、入るかどうかの判定は整数だけで決めている。升の置き場所の順番と動きは、見やすさのための表示。本物の合体では、できたブラックホールが回転しているため、面積は m² より小さくなる（本文）。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算 ----
+const PAIRS=[[3,4],[5,12],[2,3],[36,29]];
+let pi=0,p,q,m,stage;                                     // stage 0：二つのまま　1：一つになった
+const lim=(a,b)=>{ let k=0; while(k*k<a*a+b*b) k++; return k; };
+function cell(k){ let r=0; while((r+1)*(r+1)<=k) r++; return [r,k-r*r]; }   // k 番目の升：上から r 段目の i 番目（r 段目には 2r+1 個）
+const CELL=[]; for(let k=0;k<66*66;k++) CELL.push(cell(k));
+// ---- 観察者側の表示 ----
+let f=0,wait=0,playing=true,prev,waves=[]; const BX=585,BY=590,W=560;
+function pick(i){ pi=i; [p,q]=PAIRS[i]; stage=0; m=p+q; f=1; wait=0; waves=[]; prev=null; [...$('pairs').children].forEach((b,j)=>b.style.fontWeight=j===i?'700':'400'); read(); }
+function next(){ f=0; wait=0; if(stage===0){ prev={s:0}; stage=1; return read(); } prev={s:1,m};
+  if(m<lim(p,q)){ return pick((pi+1)%PAIRS.length); }
+  if(p===36&&m>62) m--; else if(p===36&&m===62) { m=46; } else m--; if(m>=lim(p,q)) for(let k=0;k<3;k++) waves.push({d:0,k}); read(); }
+function pos(k,own,s,mm){ const u=W/(p+q+.6); let r,i,cx,side; if(s===0){ const a=own===0; [r,i]=CELL[a?k:k-p*p]; side=a?p:q; cx=a?BX-(q+.6)*u/2:BX+(p+.6)*u/2; } else { [r,i]=CELL[k]; side=mm; cx=BX; if(k>=mm*mm){ const e=k-mm*mm; return [60+(e%5)*u*.62,BY-20-Math.floor(e/5)*u*.95,i%2?-1:1,u,true]; } }
+  const h=u*.866, up=i%2?-1:1; return [cx+(i-r)*u/2, BY-(side-1-r)*h, up, u,false]; }
+function draw(){ sky(); const N=p*p+q*q, tot=stage?Math.max(N,m*m):N, e=f<1?f*f*(3-2*f):1, big=p+q>30;
+  const u=W/(p+q+.6);
+  if(stage){ const h=u*.866; ctx.strokeStyle='#dfe5f0'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(BX-m*u/2,BY+h/3+1); ctx.lineTo(BX+m*u/2,BY+h/3+1); ctx.lineTo(BX,BY-(m-1)*h-h*2/3); ctx.closePath(); ctx.stroke(); }
+  for(let k=0;k<tot;k++){ const own=k<p*p?0:k<N?1:2, b=pos(k,own,stage,m); let a=b,al=1; if(e<1&&prev){ if(own<2) a=pos(k,own,prev.s,prev.m||m); else al=e; } const x=a[0]+(b[0]-a[0])*e,y=a[1]+(b[1]-a[1])*e;
+    const c=stage&&k<N&&k>=m*m?'#ff4d40':own===0?'#8db2ff':own===1?'#ff9d5c':'#f2f5fb'; ctx.globalAlpha=al; gasket(x,b[2]<0?y-u*.289+u*.0:y,u*.93,b[2],c,big?0:1); } ctx.globalAlpha=1;
+  waves.forEach(w=>{ gasket(BX+(w.k-1)*70+(w.k-1)*w.d*.6,BY-400-w.d+100,20,1,'#ffe45c'); });
+  const L=lim(p,q), bad=stage&&m<L; text(p+' と '+q,24,44,'#dfe5f0',26);
+  text(p+'² ＋ '+q+'² ＝ '+(p*p+q*q).toLocaleString(),24,84,'#dfe5f0',22); if(stage) text('m ＝ '+m+'　m² ＝ '+(m*m).toLocaleString(),24,118,bad?'#ff7b62':'#ffe45c',22);
+  const msg=!stage?'二つの地平面':bad?'升が入りきらない：起きない':m*m===N?'ちょうど埋まった：これが下限':m===p+q?'一つになった：波を出さない場合':(p===36&&m===62)?'観測された重さ 62':'波を出した：白い升が減る'; text(msg,24,680,bad?'#ff7b62':m*m===N&&stage?'#ffe45c':'#8db2ff',22);
+  text('青・橙：もとの升　白：増えた升　黄：出ていく波',936,40,'#aab3c5',16,'right'); if(bad) text('はみ出し '+(N-m*m)+' 個',24,BY+38,'#ff7b62',18); }
+function read(){ const N=p*p+q*q; $('r-s').textContent=N.toLocaleString(); $('r-m').textContent=stage?m+' → '+(m*m).toLocaleString():'まだ二つ'; $('r-w').textContent=stage?p+q-m:0; $('r-d').textContent=stage?((m*m-N<0?'−':'＋')+Math.abs(m*m-N).toLocaleString()):'0'; }
+PAIRS.forEach((a,i)=>{ const b=document.createElement('button'); b.textContent=a[0]+' と '+a[1]; b.onclick=()=>pick(i); $('pairs').appendChild(b); });
+let last=0; function loop(now){ const dt=Math.min(60,now-last), v=$('speed').value/4; last=now; if(f<1) f=Math.min(1,f+dt*v/800); waves.forEach(w=>w.d+=dt*.25); waves=waves.filter(w=>w.d<500); if(playing&&f>=1){ wait+=dt*v; if(wait>(stage&&(m<lim(p,q)||m===lim(p,q)||m===62)?2400:1100)) next(); } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('step').onclick=()=>{ playing=false; $('play').textContent='再生'; next(); };
+pick(0); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

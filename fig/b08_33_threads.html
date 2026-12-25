@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図33-2　地平面は、出られない光の糸でできている</title>
+<meta name="claude:search" content="ブラックホールに物が落ちるときの時空図。外向きの光の糸のうち、出ていく糸と落ちる糸の境目が事象の地平面で、物が届く前から広がりはじめ、一度も縮まない。隔たりが一歩ごとに倍になるので、とどまれるのは境目の糸だけである。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図33-2　地平面は、出られない光の糸でできている</h1>
+    <div class="sub">模型。R = 1 のブラックホールに物の殻が落ちて、R = 2 になる。縦が時間、横が中心からの距離</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="外向きの光の糸と、広がる地平面の時空図"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">境目の糸の半径</div><div class="v" id="r-r"></div></div>
+      <div class="cell"><div class="k">面積（はじめを 1 として）</div><div class="v" id="r-a"></div></div>
+      <div class="cell"><div class="k">中の重さが決める R</div><div class="v" id="r-m"></div></div>
+      <div class="cell"><div class="k">落ちる殻の位置</div><div class="v" id="r-s"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>どの線も、外向きに出した光の道である。黄色は遠くへ出ていく光、赤は中心へ落ちる光。白い線が、そのどちらにもならない境目の光で、これが事象の地平面になる。左右は、同じものを両側に描いたもの。</p>
+    <p>橙のギャスケットの列は、落ちてくる物の殻。殻が届くまで、中の重さは R = 1 のまま（破線）である。ところが、白い線は殻が届く前から広がりはじめ、殻が通り過ぎるときに、ちょうど 2 になって止まる。白い線が縮むことは、一度もない。</p>
+    <p>青い糸は、はじめの R = 1 にちょうど乗っていた光である。殻が届くまでは止まっているが、殻が通ったあとは中へ落ちていく。そこはもう、地平面の中だったことになる。</p>
+    <p>右の数は、境目の糸からの隔たり。一歩ごとに倍になるので、少しでも外なら出ていき、少しでも中なら落ちる。0 だけが、ずっと 0 のままである。</p>
+    <p class="note">光の道は、知識の式（落ちる光の殻をもつ時空）を小数で計算した観察者側の表示。右の倍々の数は足し算だけの表で、R のそばの隔たりが倍になる一歩ごとに並べた。殻の厚さは 0 としている。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算：隔たり d → d + d ----
+const DD=[2,1,0,-1,-2].map(d=>{ const o=[d]; for(let i=0;i<5;i++) o.push(o[i]+o[i]); return o; });
+// ---- 観察者側の表示 ----
+const V0=9.6, TM=11.2, S=56, X=300, Y0=690, dt=.01;
+const Rat=(r,T)=>T+r<V0?1:2, g=(r,T)=>{ const f=(r-Rat(r,T))/(2*r); return f/(1-f); };
+const run=r0=>{ const o=[r0]; let r=r0; for(let i=0;i<TM/dt;i++){ if(r>.06) r+=g(r,i*dt)*dt; else r=0; if(r>9) r=9; o.push(Math.max(0,r)); } return o; };
+const TS=V0-2, H=[]; { const n=Math.round(TS/dt); let r=2; for(let i=n;i<=TM/dt;i++) H[i]=2; for(let i=n;i>0;i--){ r-=g(r-1e-9,(i-.5)*dt)*dt; H[i-1]=r; } }
+const RAY=[.45,.7,.86,.95,.985,1,1.03,1.05,1.1,1.25,1.6,2.2].map(r=>({r,p:run(r)})); RAY.forEach(a=>{ a.out=a.p[a.p.length-1]>2.0001; a.old=a.r===1; });
+let T=0,playing=true,hold=0; const px=(r,s)=>X+s*r*S, py=t=>Y0-t*S;
+function curve(P,c,w,al,i1,ds){ [1,-1].forEach(s=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.globalAlpha=al; ctx.setLineDash(ds||[]); ctx.beginPath(); for(let i=0;i<=i1;i+=4){ const x=px(P[i],s),y=py(i*dt); i?ctx.lineTo(x,y):ctx.moveTo(x,y); if(P[i]<=0||P[i]>5.2) break; } ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1; }); }
+function draw(){ sky(); ctx.fillStyle='#0f1930'; ctx.fillRect(20,40,560,Y0-40); const i=Math.min(H.length-1,Math.floor(T/dt)); ctx.save(); ctx.beginPath(); ctx.rect(20,40,560,Y0-40); ctx.clip();
+  ctx.fillStyle='rgba(0,0,0,.72)'; ctx.beginPath(); for(let k=0;k<=i;k+=4) ctx.lineTo(px(H[k],1),py(k*dt)); ctx.lineTo(px(H[i],1),py(i*dt)); ctx.lineTo(px(H[i],-1),py(i*dt)); for(let k=i;k>=0;k-=4) ctx.lineTo(px(H[k],-1),py(k*dt)); ctx.lineTo(px(H[0],-1),py(0)); ctx.closePath(); ctx.fill();
+  const A=[]; for(let k=0;k<=TM/dt;k++) A[k]=k*dt+1<V0?1:(k*dt+2<V0?1:2); curve(A,'#aab3c5',1.5,.7,Math.min(i,Math.round((V0-1)/dt)-6),[6,6]);
+  RAY.forEach(a=>{ const c=a.old?'#8db2ff':a.out?'#ffe45c':'#ff7b62'; curve(a.p,c,a.old?2.6:1.7,a.old?1:.75,i); [1,-1].forEach(s=>{ const r=a.p[i]; if(r>.05&&r<4.9) gasket(px(r,s),py(i*dt),14,1,c); }); });
+  curve(H,'#fff',3.6,1,i);
+  const rs=V0-T; [1,-1].forEach(s=>{ ctx.strokeStyle='#ff9d5c'; ctx.lineWidth=2; ctx.globalAlpha=.6; ctx.beginPath(); ctx.moveTo(px(9,s),py(V0-9)); ctx.lineTo(px(Math.max(0,rs),s),py(Math.min(T,V0))); ctx.stroke(); ctx.globalAlpha=1; if(rs>0) for(let k=0;k<4;k++) gasket(px(rs,s)+s*k*4,py(T)+0,22,k%2?1:-1,'#ff9d5c'); });
+  ctx.restore(); text('時間 ↑',30,62,'#aab3c5',15); text('中心',X,Y0+20,'#aab3c5',14,'center'); text('遠く →',576,Y0+20,'#aab3c5',14,'right'); text('← 遠く',24,Y0+20,'#aab3c5',14);
+  // 右：真上から見た地平面と倍々の表
+  const cx=775,cy=190; text('いまの地平面（真上から）',cx,44,'#dfe5f0',17,'center'); ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(cx,cy,H[i]*56,0,7); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.stroke(); ctx.setLineDash([6,6]); ctx.strokeStyle='#aab3c5'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(cx,cy,(T+1<V0?1:2)*56,0,7); ctx.stroke(); ctx.setLineDash([]);
+  if(rs<3.1&&rs>0) for(let k=0;k<26;k++){ const a=k/26*2*Math.PI; gasket(cx+rs*56*Math.cos(a),cy+rs*56*Math.sin(a),15,k%2?1:-1,'#ff9d5c'); }
+  text('境目からの隔たり（一歩で倍）',cx,392,'#dfe5f0',17,'center'); const st=Math.floor(T*1.2)%8; DD.forEach((o,j)=>{ const c=j<2?'#ffe45c':j===2?'#fff':'#ff7b62'; for(let k=0;k<=Math.min(5,st);k++) text((o[k]>0?'＋':o[k]<0?'−':'')+Math.abs(o[k]),694+k*48,432+j*36,c,18,'right'); text(j<2?'出ていく':j===2?'とどまる':'落ちる',652,432+j*36,c,14,'right'); });
+  const mg=T<TS-4.5?'地平面は R = 1 のそば':T<TS?'殻が届く前に、広がりはじめている':T<V0?'殻が地平面を越えた：R = 2 で止まる':'一度も縮まなかった'; text(mg,cx,650,T<TS-4.5?'#8db2ff':'#ffe45c',19,'center'); }
+function read(){ const i=Math.min(H.length-1,Math.floor(T/dt)); $('r-r').textContent=H[i].toFixed(3); $('r-a').textContent=(H[i]*H[i]).toFixed(3); $('r-m').textContent=T+1<V0?'1':'2'; $('r-s').textContent=V0-T>0?(V0-T).toFixed(2):'中心に着いた'; }
+let last=0; function loop(now){ const d=Math.min(60,now-last); last=now; if(playing){ if(T<TM) T=Math.min(TM,T+d*$('speed').value*.00022); else if((hold+=d)>2500){ hold=0; T=0; } } draw(); read(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{T=0;hold=0;};
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図34-1　光を一粒落とすと、升が 2 ずつ増える</title>
+<meta name="claude:search" content="ブラックホールに光の粒を一つずつ落とし、地平面の升が増えるのを数える動く図。入れる中でいちばん波長の長い光を落とすと、大きさによらず一粒で升がほぼ 2 ずつ増える。升の数がエントロピーにあたる。同じ重さの粒を落とす対照に切り替えられる。ベッケンシュタイン。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図34-1　光を一粒落とすと、升が 2 ずつ増える</h1>
+    <div class="sub">模型。(M ＋ 1/M)² ＝ M² ＋ 2 ＋ 1/M²。升の数 M²、落とす光の波長は穴の大きさいっぱいの M</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="光の粒が落ちるたびに増える地平面の升"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="one">一粒落とす</button>
+      <button id="mode">同じ重さの粒に替える</button>
+      <button id="again">最初から</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">落とした粒</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">升の数</div><div class="v" id="r-c"></div></div>
+      <div class="cell"><div class="k">この一粒で増えた升</div><div class="v" id="r-d"></div></div>
+      <div class="cell"><div class="k">一粒の重さ</div><div class="v" id="r-e"></div></div>
+      <div class="cell"><div class="k">升の並びの数</div><div class="v" id="r-w"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>左は、升に分けた地平面。右から、光のギャスケットが一粒ずつ落ちてくる。粒の後ろの波が、その光の波長を示す。波長が穴より長い光は入れないので、ここでは入れる中でいちばん長い波長、つまりいちばん軽い粒を落としている。</p>
+    <p>穴が大きくなるほど、入れる光の波長は長くなり、一粒は軽くなる。それでも、一粒で増える升はいつもほぼ 2 である。右下の線は、落とした粒の数と升の数で、まっすぐに伸びる。升を数えることは、落とした粒を数えることになる。</p>
+    <p>升は、青（A）と橙（B）のどちらかである。外からは、どの並びになっているか見えないので、たえず入れ替わるように描いた。升が N 個なら、並びは 2 を N 回掛けた数だけある。</p>
+    <p>「同じ重さの粒に替える」を押すと、一粒で増える升は 2M ＋ 1 になり、穴が大きいほど多くなる。線は曲がり、升の数は粒の数を表さなくなる。</p>
+    <p class="note">升が増える数は整数と分数の計算で決めている。升の並べ方と色の入れ替わりは表示のためのもの。升一つが A と B の 2 通りだとするのは数え方の仮定で、本当に何通りかはわかっていない（本文）。係数は 1 にそろえた。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// 地平面の升：三角の升を、中心から近い順に N 個ならべた円（表示）
+const TILE=[]; for(let j=-26;j<=26;j++) for(let i=-60;i<=60;i++){ const up=((i+j)&1)?-1:1, x=i/2, y=j*.866+(up>0?.144:-.144); TILE.push([x,y,up,x*x+(y)*(y),(i*7919+j*104729)&1023]); } TILE.sort((a,b)=>a[3]-b[3]||a[4]-b[4]);
+function mix(a,b){ let h=Math.imul(a+1,0x9E3779B1)^Math.imul(b+7,0x85EBCA6B); h^=h>>>15; h=Math.imul(h,0xC2B2AE35); h^=h>>>13; return (h>>>7)&1; }
+function horizon(cx,cy,N,u,tick,al){ ctx.globalAlpha=al===undefined?1:al; for(let k=0;k<N&&k<TILE.length;k++){ const t=TILE[k], b=mix(k,Math.floor((tick+(k*37)%29)/29)); gasket(cx+t[0]*u,cy+t[1]*u,u*.94,t[2],b?'#8db2ff':'#ff9d5c',u>13?1:0); } ctx.globalAlpha=1; return u*Math.sqrt(.4330127*N/Math.PI); }
+
+// ---- 計算：M² を足し算で増やす（1/M² の分は 10¹² 倍の整数で持つ） ----
+const K=1000000000000n; const isq=v=>{ let x=BigInt(Math.floor(Math.sqrt(Number(v)))); while(x*x>v) x--; while((x+1n)*(x+1n)<=v) x++; return x; };
+let A,n,d,mode=0,log; const cells=()=>Number(A/K);
+function reset(){ A=9n*K; n=0; d=0; log=[[0,9]]; fly=0; read(); }
+function add(){ const b=cells(); if(!mode) A+=2n*K+K*K/A; else { const m=isq(A*K); A+=2n*m+K; } n++; d=cells()-b; log.push([n,cells()]); read(); }
+// ---- 観察者側の表示 ----
+let fly=0,tick=0,playing=true,flash=0; const CX=265,CY=330,UN=23,LIM=440;
+function draw(){ sky(); const N=cells(), R=horizon(CX,CY,N,UN,tick,1), M=Math.sqrt(N); ctx.strokeStyle='#fff'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(CX,CY,R+9,0,7); ctx.stroke();
+  const lam=mode?40:2*(R+9), x0=1000+lam, x1=CX+R, x=x0+(x1-x0)*fly; ctx.strokeStyle='#ffe45c'; ctx.lineWidth=2.4; ctx.beginPath(); for(let k=0;k<=60;k++){ const s=k/60*lam, y=CY-Math.sin(k/60*2*Math.PI)*(mode?26:13); k?ctx.lineTo(x+s,y):ctx.moveTo(x+s,y); } ctx.stroke(); gasket(x,CY,mode?34:20,1,'#ffe45c');
+  if(flash>0){ ctx.globalAlpha=Math.min(1,flash); text('＋'+d+' 升',CX,CY-R-22<30?30:CY-R-22,'#ffe45c',24,'center'); ctx.globalAlpha=1; }
+  text(mode?'対照：同じ重さ 1 の粒':'入れる中で、いちばん軽い粒',24,686,mode?'#ff9d8f':'#ffe45c',20); text('青：A　橙：B（外からは見えない）',936,34,'#aab3c5',16,'right');
+  const gx=600,gy=670,gw=320,gh=170, mx=Math.max(20,n), my=Math.max(50,N); ctx.fillStyle='#111b30'; ctx.fillRect(gx,gy-gh,gw,gh); ctx.strokeStyle='#ffe45c'; ctx.lineWidth=2.6; ctx.beginPath(); log.forEach((p,i)=>{ const X=gx+p[0]/mx*gw,Y=gy-p[1]/my*(gh-14); i?ctx.lineTo(X,Y):ctx.moveTo(X,Y); }); ctx.stroke(); text('縦：升の数　横：落とした粒',gx,gy-gh-10,'#dfe5f0',16); text(N.toLocaleString(),gx+gw-6,gy-gh+22,'#ffe45c',16,'right'); text(String(n),gx+gw-6,gy+20,'#aab3c5',15,'right'); }
+function read(){ const N=cells(), M=Math.sqrt(Number(A)/1e12); $('r-n').textContent=n+' 粒'; $('r-c').textContent=N.toLocaleString(); $('r-d').textContent=n?'＋'+d:'—'; $('r-e').textContent=mode?'1':(1/M).toFixed(3)+'（1/M）'; const D=Math.floor(N*Math.log10(2))+1; $('r-w').textContent='2^'+N+'（'+D+' けた）'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; tick+=dt*.03; flash-=dt/500; if(playing){ if(cells()>=LIM){ fly=0; if((end+=dt)>3000){ end=0; reset(); } } else { fly+=dt*$('speed').value/4*(.00055+n*.00006); if(fly>=1){ fly=0; add(); flash=1.6; } } } draw(); requestAnimationFrame(loop); }
+let end=0; $('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('one').onclick=()=>{ if(cells()<LIM){ add(); flash=1.6; } }; $('again').onclick=reset; $('mode').onclick=e=>{ mode=1-mode; e.target.textContent=mode?'いちばん軽い粒に戻す':'同じ重さの粒に替える'; reset(); };
+reset(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図31-1　光が落ちるか戻るかの境目が、影の縁になる</title>
+<meta name="claude:search" content="ブラックホールへ平行な光のギャスケットを撃ち込む動く図。狙いが中心から 2.598R より内側の光は落ち、外側の光は曲がって離れていく。境目のすぐ外の光は 1.5R の光の輪のそばを回ってから離れる。落ちた光の幅がブラックホールの影の直径 5.2R になる。光子球。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図31-1　光が落ちるか戻るかの境目が、影の縁になる</h1>
+    <div class="sub">3N·y² ＝ x³ − 3N·x² ＋ 3N·y₀²（N = 720）。狙う距離 b ＝ 3N·R / y₀。落ちるのは 4N² − 3y₀² が負のとき</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="ブラックホールのそばを通る光の道"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="pair">境目の二本だけにする</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">y₀ = 831（b = 2.5993R）</div><div class="v" id="r-a"></div></div>
+      <div class="cell"><div class="k">y₀ = 832（b = 2.5962R）</div><div class="v" id="r-b"></div></div>
+      <div class="cell"><div class="k">落ちた光</div><div class="v" id="r-f"></div></div>
+      <div class="cell"><div class="k">離れていく光</div><div class="v" id="r-o"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>右の遠くから、光のギャスケットを横にそろえて撃ち込む。黒い円が地平面 R、破線が 1.5R の光の輪。中心に近い所を狙った光（赤）は落ち、遠い所を狙った光（黄）は曲がって離れていく。</p>
+    <p>白い二本は、整数 y₀ が隣どうしの光である。y₀ = 831 では 4N² − 3y₀² が ＋1,917 で、輪のそばを回ってから離れる。y₀ = 832 では −3,072 で、同じように回りながら落ちる。あいだに整数はないので、回り続ける光はない。</p>
+    <p>左の灰色の帯が、落ちた光の幅 5.2R を示す。地平面の直径 2R の約 2.6 倍ある。遠くから見ると、この幅が黒く抜けて見える。</p>
+    <p class="note">落ちるかどうかは、整数の格子の上の歩みで決まる。角度・画面の位置・光の進む速さは小数の換算（観察者側の表示）。進む速さは、中心と結ぶ線が掃いた面積でそろえた目盛りで、遠くの時計の時間ではない。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+// ---- 整数だけの計算：3N·y² ＝ x³ − 3N·x² ＋ 3N·y0² の上を、いちばん近い格子点を選んで歩く ----
+const DX=[1,1,0,-1,-1,-1,0,1], DY=[0,1,1,1,0,-1,-1,-1];
+function walk(N,y0){ const Q=3*N, C=Q*y0*y0, xs=[0],ph=[0]; let x=0,y=y0,p=0;
+  for(let i=0;i<200000;i++){ const tx=2*Q*y, ty=3*x*x-6*N*x; let bf=Infinity,bk=0,b=-1;
+    for(let j=0;j<8;j++){ const dx=DX[j],dy=DY[j]; if(dx*tx+dy*ty<=0) continue; const X=x+dx,Y=y+dy,f=Math.abs(Q*Y*Y-(X*X*X-Q*X*X+C)),k=Y>=0?-dx:dx; if(f<bf||(f===bf&&k<bk)){bf=f;bk=k;b=j;} }
+    const dx=DX[b],dy=DY[b],fx=ty/(2*Q),ym=y+dy/2; p+=(dx*ym+dy*fx)/(ym*ym+fx*fx); x+=dx; y+=dy; xs.push(x); ph.push(p);   // 角度だけは観察者側の小数
+    if(x>=Q) return {xs,ph,falls:true}; if(x<=0) return {xs,ph,falls:false}; } return {xs,ph,falls:false}; }
+
+const N=720,Q=3*N;
+const BL=[.6,1.2,1.7,2.1,2.4,2.9,3.3,3.9,4.7,5.6].map(b=>Math.round(Q/b));
+const LI=[]; [1,-1].forEach(s=>{ BL.forEach(y0=>LI.push({y0,s})); }); LI.push({y0:831,s:1,w:1},{y0:832,s:-1,w:1});
+// ---- 観察者側の表示 ----
+const X=430,Y=360,U=47,XS=11.5;
+LI.forEach(l=>{ const w=walk(N,l.y0), b=Q/l.y0; l.falls=w.falls; l.b=b; const P=[]; let t=0,prev=null;
+  for(let i=1;i<w.xs.length;i++){ if(w.xs[i]<=0) break; const r=Q/w.xs[i],p=w.ph[i], x=r*Math.cos(p); if(prev){ t+=(p-prev[1])*((r+prev[0])/2)**2/b; } if(prev===null){ if(x>XS+1.2){ if(i<w.xs.length-1&&Q/w.xs[i+1]*Math.cos(w.ph[i+1])>XS) { continue; } } t=XS-x; if(x<XS){ P.push([XS,b*l.s,0]); } }
+    prev=[r,p]; P.push([x,r*Math.sin(p)*l.s,t,p]); if(r>16) break; }
+  l.P=P; l.turn=w.ph[w.ph.length-1]/2/Math.PI; });
+let t=0,playing=true,pair=false; const TE=46;
+function at(l,tt){ const P=l.P; let i=l.i||0; if(P[i][2]>tt) i=0; while(i<P.length-1&&P[i+1][2]<=tt) i++; l.i=i; if(i===P.length-1) return [P[i][0],P[i][1],i,true]; const a=P[i],b=P[i+1],f=(tt-a[2])/(b[2]-a[2]||1); return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,i,false]; }
+function draw(){ sky(); const bc=Math.sqrt(27)/2; ctx.fillStyle='#1c2333'; ctx.fillRect(0,Y-bc*U,960,2*bc*U);
+  ctx.strokeStyle='#8a93a6'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(26,Y-bc*U); ctx.lineTo(26,Y+bc*U); ctx.moveTo(18,Y-bc*U); ctx.lineTo(34,Y-bc*U); ctx.moveTo(18,Y+bc*U); ctx.lineTo(34,Y+bc*U); ctx.stroke(); text('5.2 R',38,Y+6,'#dfe5f0',18);
+  ctx.setLineDash([6,6]); ctx.strokeStyle='#dfe5f0'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.arc(X,Y,1.5*U,0,7); ctx.stroke(); ctx.setLineDash([]);
+  let f=0,o=0; LI.forEach((l,k)=>{ if(pair&&!l.w) return; const q=at(l,t), c=l.w?'#ffffff':l.falls?'#ff7b62':'#ffe45c'; if(q[3]){ l.falls?f++:o++; } ctx.strokeStyle=c; ctx.globalAlpha=l.w?.95:.6; ctx.lineWidth=l.w?2.4:1.7; ctx.beginPath(); ctx.moveTo(X+l.P[0][0]*U,Y-l.P[0][1]*U); for(let i=1;i<=q[2];i++) ctx.lineTo(X+l.P[i][0]*U,Y-l.P[i][1]*U); ctx.lineTo(X+q[0]*U,Y-q[1]*U); ctx.stroke(); ctx.globalAlpha=1; l.q=q; });
+  ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(X,Y,U,0,7); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=2.4; ctx.stroke();
+  LI.forEach((l,k)=>{ if(pair&&!l.w) return; if(l.q[3]&&l.falls) return; gasket(X+l.q[0]*U,Y-l.q[1]*U,l.w?22:17,k%2?1:-1,l.w?'#fff':l.falls?'#ff7b62':'#ffe45c'); });
+  text('地平面 R',X,Y+6,'#fff',15,'center'); text('光の輪 1.5R',X+1.15*U,Y-1.35*U,'#dfe5f0',15);
+  text('赤：落ちる光　黄：曲がって離れる光　白：境目の両隣の整数',20,34,'#dfe5f0',17);
+  const g=(i,l)=>{ const q=l.q; return q[3]?(l.falls?'落ちた（−3,072）':'離れた（＋1,917）'):(l.P[q[2]][3]?(l.P[q[2]][3]/6.283185).toFixed(2)+' 周':'来ている'); };
+  $('r-a').textContent=g(0,LI[LI.length-2]); $('r-b').textContent=g(1,LI[LI.length-1]); $('r-f').textContent=f+' 本'; $('r-o').textContent=o+' 本'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ t+=dt*$('speed').value*.0011; if(t>TE) t=0; } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('pair').onclick=e=>{ pair=!pair; t=0; e.target.textContent=pair?'全部の光に戻す':'境目の二本だけにする'; };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
