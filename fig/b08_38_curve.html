@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図38-2　見えている重さだけでは、回転曲線に届かない</title>
+<meta name="claude:search" content="渦巻銀河 NGC 3198 の回転曲線の実測値に、見えている星の円盤から計算した速さを重ねる動く図。円盤だけでは外側の速さが足りない。足りない分を、10 億太陽を一つのギャスケットとして内側から足していくと、計算した速さが実測の点に重なる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図38-2　見えている重さだけでは、回転曲線に届かない</h1>
+    <div class="sub">渦巻銀河 NGC 3198。ギャスケット一つが、太陽 10 億個分の重さ</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="NGC 3198 の回転曲線と、足りない重さの数"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <button id="mode">見えない重さを入れない</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">見える円盤の重さ（48 kpc まで）</div><div class="v" id="r-v"></div></div>
+      <div class="cell"><div class="k">足した見えない重さ</div><div class="v" id="r-d"></div></div>
+      <div class="cell"><div class="k">いちばん外の速さ：計算</div><div class="v" id="r-c"></div></div>
+      <div class="cell"><div class="k">いちばん外の速さ：実測</div><div class="v" id="r-o"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>右の白い点が、実測した回転の速さ。橙の線は、見えている星の円盤だけから計算した速さで、外へ行くほど下がる。白い点は下がらない。</p>
+    <p>足りない分を、内側から順に、紫のギャスケットで一つずつ足していく。紫の線は、足した数を入れて計算し直した速さである。228 個足すと、いちばん外の点まで届く。</p>
+    <p>右下は、重さの数くらべ。橙が見えている円盤、紫が足した分。</p>
+    <p>「見えない重さを入れない」を押すと、紫がない場合になる。外側の星は、実際よりもずっと遅く回る。</p>
+    <p class="note">速さの実測値と円盤の分は、論文の表の値。ガス（最大で 14 個分ほど）は、表に半径ごとの値がないので入れていない。紫のギャスケットが球の形に散らばっているのは、丸く分布していると置いて計算したからで、本当の形と動きはわかっていない。中心に近い 2 kpc の点では、円盤の計算が実測を上回るので、足す数は 0 とした。青い星の並びは表示。1 kpc は約 3,260 光年。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+
+const D=[[20,862,790,70],[30,854,978,50],[40,936,1180,56],[55,1157,1394,43],[60,1208,1442,43],[70,1254,1433,45],[80,1255,1503,43],[90,1235,1499,43],[101,1201,1521,43],[110,1166,1511,45],[121,1126,1562,43],[141,1052,1610,43],[161,986,1553,43],[181,927,1487,43],[201,875,1491,43],[221,828,1484,43],[241,787,1462,43],[261,751,1455,43],[281,719,1473,43],[302,689,1465,43],[322,663,1484,43],[342,639,1493,50],[362,618,1499,43],[382,598,1493,43],[402,580,1500,46],[421,564,1476,70],[442,549,1498,43],[462,535,1515,43],[482,522,1519,77]];
+const U=4300000, miss=D.map(([r,d,v])=>Math.max(0,Math.floor((v*v*r-d*d*r)/U))), NV=Math.floor(522*522*482/U);
+// 紫の i 個目は、足りない分がはじめて i に届く半径に置く
+const DK=[]; { let i=1; for(let k=1;k<D.length;k++) while(miss[k]>=i){ const a=miss[k-1], f=(i-a)/(miss[k]-a); DK.push((D[k-1][0]+(D[k][0]-D[k-1][0])*Math.min(1,Math.max(0,f)))/10); i++; } }
+const vd=r=>{ r*=10; if(r<=20) return 86.2*Math.sqrt(r/20); let k=1; while(k<D.length-1&&D[k][0]<r) k++; const f=(r-D[k-1][0])/(D[k][0]-D[k-1][0]); return (D[k-1][1]+(D[k][1]-D[k-1][1])*f)/10; };
+let off=false,RK=0,hold=0,playing=true; const inner=r=>{ let c=0; for(const x of DK){ if(x>r+1e-9||x>RK) break; c++; } return c; }, vc=r=>Math.sqrt(vd(r)**2+inner(r)*4300/r);
+let rs=9; const rnd=()=>{ rs=(rs*1103515245+12345)%2147483648; return rs/2147483648; };
+const ST=[]; for(let i=0;i<420;i++) ST.push({r:Math.min(22,.8-3.6*Math.log(1-rnd()*.997)),a:rnd()*6.283}); const OUT=D.map(([r],i)=>({r:r/10,a:Math.PI/2})), VIS=[...Array(NV)].map((_,i)=>({r:1+13*Math.pow((i+.5)/NV,.9),a:i*2.39996}));
+const CX=232,CY=318,K=4.35,TI=.42, HP=DK.map((r,i)=>{ const z=1-2*((i*.754878+.31)%1), a=2*Math.PI*((i*.569840)%1), s=Math.sqrt(1-z*z); return [CX+K*r*s*Math.cos(a),CY-K*r*z]; });
+const X=r=>540+r*7.9, Y=v=>430-v*1.75;
+function draw(){ sky(); ctx.strokeStyle='#33405c'; ctx.lineWidth=1; if(!off){ ctx.beginPath(); ctx.arc(CX,CY,48.2*K,0,7); ctx.stroke(); }
+  const g=ctx.createRadialGradient(0,0,2,0,0,50); g.addColorStop(0,'rgba(255,225,160,.9)'); g.addColorStop(1,'rgba(255,200,120,0)'); ctx.save(); ctx.translate(CX,CY); ctx.scale(1,.6); ctx.fillStyle=g; ctx.fillRect(-50,-50,100,100); ctx.restore();
+  ctx.fillStyle='#8fb0ff'; ctx.beginPath(); ST.forEach((s,i)=>tri(CX+K*s.r*Math.cos(s.a),CY-K*s.r*Math.sin(s.a)*TI,3.2,i%2?1:-1,0)); ctx.fill();
+  let n=0; DK.forEach((r,i)=>{ if(r<=RK){ n++; gasket(HP[i][0],HP[i][1],10.5,1,'#b48cff',2); } });
+  VIS.forEach(s=>gasket(CX+K*s.r*Math.cos(s.a),CY-K*s.r*Math.sin(s.a)*TI,10.5,1,'#ffb054',2));
+  OUT.forEach((s,i)=>{ if(i<11||i%2) return; const v=vc(s.r), L=v/s.r*.12; ctx.strokeStyle='#cfe0ff'; ctx.lineWidth=2.2; ctx.beginPath(); for(let j=0;j<=10;j++){ const a=s.a-L*j/10, x=CX+K*s.r*Math.cos(a), y=CY-K*s.r*Math.sin(a)*TI; j?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.stroke(); gasket(CX+K*s.r*Math.cos(s.a),CY-K*s.r*Math.sin(s.a)*TI,14,1,'#ffffff',2); });
+  text('NGC 3198',24,40,'#ffe45c',22); text('白い星は、右の図の外側の点',24,66,'#aab3c5',15); if(!off) text('半径 48 kpc',CX,CY+48.2*K+24,'#aab3c5',15,'center');
+  ctx.strokeStyle='#5d6c90'; ctx.beginPath(); ctx.moveTo(X(0),Y(195)); ctx.lineTo(X(0),Y(0)); ctx.lineTo(X(50),Y(0)); ctx.stroke(); [50,100,150].forEach(v=>{ ctx.strokeStyle='#26324a'; ctx.beginPath(); ctx.moveTo(X(0),Y(v)); ctx.lineTo(X(50),Y(v)); ctx.stroke(); text(''+v,X(0)-8,Y(v)+5,'#aab3c5',15,'right'); }); [10,20,30,40].forEach(r=>text(''+r,X(r),Y(0)+20,'#aab3c5',15,'center')); text('回る速さ（km/s）',X(0)-34,60,'#dfe5f0',16); text('中心からの距離（kpc）',X(50),Y(0)+42,'#dfe5f0',16,'right');
+  const line=(f,c,w)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); for(let r=2;r<=48.2;r+=.2) r===2?ctx.moveTo(X(r),Y(f(r))):ctx.lineTo(X(r),Y(f(r))); ctx.stroke(); };
+  if(n) line(vc,'#b48cff',2.6); line(vd,'#ffb054',3);
+  D.forEach(([r,,v,e])=>{ ctx.strokeStyle='#dfe5f0'; ctx.lineWidth=1.2; ctx.beginPath(); ctx.moveTo(X(r/10),Y((v+e)/10)); ctx.lineTo(X(r/10),Y((v-e)/10)); ctx.stroke(); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(X(r/10),Y(v/10),3.6,0,7); ctx.fill(); });
+  text('実測（白い点）',X(33),Y(172),'#fff',16); text('見える円盤だけ',X(17),Y(56),'#ffb054',16); if(n>40) text('見えない重さを足した計算',X(20),Y(122),'#c9acff',16);
+  const gx=i=>516+(i%36)*12, gy=(i,y)=>y+Math.floor(i/36)*14; for(let i=0;i<NV;i++) gasket(gx(i),gy(i,524),11,1,'#ffb054',2); for(let i=0;i<n;i++) gasket(gx(i),gy(i,582),11,1,'#b48cff',2); text('見える円盤　'+NV+' 個',510,508,'#ffb054',16); text(off?'見えない重さ　入れない':'見えない重さ　'+n+' 個',510,566,'#c9acff',16);
+  $('r-v').textContent=NV+' 個分'; $('r-d').textContent=n+' 個分'; $('r-c').textContent=vc(48.2).toFixed(0)+' km/s'; $('r-o').textContent='152 km/s'; }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ const w=$('speed').value/4; if(!off){ if(RK<48.3) RK+=dt*w*.0042; else if((hold+=dt)>9000){ hold=0; RK=0; } } [ST,OUT].forEach(A=>A.forEach(s=>s.a+=vc(s.r)/s.r*dt*w*.00007)); VIS.forEach(s=>s.a+=vc(s.r)/s.r*dt*w*.00007); } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{ RK=0; hold=0; OUT.forEach(s=>s.a=Math.PI/2); }; $('mode').onclick=e=>{ off=!off; RK=0; hold=0; OUT.forEach(s=>s.a=Math.PI/2); e.target.textContent=off?'見えない重さを足す':'見えない重さを入れない'; };
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

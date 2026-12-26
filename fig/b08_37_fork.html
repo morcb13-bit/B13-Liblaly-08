@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図37-1　楕円の向きの回し方で、銀河の型が分かれる</title>
+<meta name="claude:search" content="ハッブルの音叉図を、入れ子の楕円の向きの回し方で描く動く図。左の柄に楕円銀河 E0・E3・E7、つなぎ目にレンズ状銀河 S0、上の枝に渦巻銀河 Sa・Sb・Sc、下の枝に棒渦巻銀河 SBa・SBb・SBc が並ぶ。選んだ銀河を下に大きく描き、輪ごとの番地の差を柱で示す。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図37-1　楕円の向きの回し方で、銀河の型が分かれる</h1>
+    <div class="sub">模型。明るい星は、いま混んでいる番地にいる星。隣の輪へ移るとき、混んでいる向きを何番地回すかで、型が決まる</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="音叉の形に並べた銀河の型と、選んだ銀河の輪ごとの番地の差"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <span id="ps" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">型</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">まん中</div><div class="v" id="r-b"></div></div>
+      <div class="cell"><div class="k">外側：輪一つごとの番地の差</div><div class="v" id="r-d"></div></div>
+      <div class="cell"><div class="k">作るときに使った巻き角</div><div class="v" id="r-p"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>上の段が、ハッブルの並べ方である。左の柄が楕円銀河、つなぎ目がレンズ状銀河 S0、上の枝が渦巻銀河、下の枝が棒渦巻銀河。形から音叉図と呼ばれる。銀河を押すと、下の段に大きく出る。</p>
+    <p>下の段では、入れ子の楕円の向きが、はじめはそろっている。そこから外側の楕円ほど向きを回していくと、星の混み合う所が腕になる。内側だけ向きをそろえたまま残すと、そこが棒になる。</p>
+    <p>黄色は棒を作る楕円の星。右の柱は、内側から順に並べた輪と輪の番地の差（半周を 24 番地に分けた）。棒の中は差が 0 か 1。外側の差が大きいと腕はきつく巻き（a）、小さいとゆるく開く（c）。楕円銀河には、番地の差がない。軸の長さの比だけで分ける。</p>
+    <p class="note">番地の差は、型ごとに 星を 20,000 個（回していく途中は 6,000 個）置き、格子点に丸めてから、足し算と比較だけで数えた値。星の動き・楕円のつぶれ方・まん中の光の大きさは、選んで入れた観察者側の表示。左から右への並びは、銀河が年を取る順ではない。</p>
+  </section>
+</div>
+<script>let ctx=document.getElementById('cv').getContext('2d');
+const cv=document.getElementById('cv'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+
+const OP=1/20,A1=16,PH=(1+Math.sqrt(5))/2; let rs=11; const rnd=()=>{ rs=(rs*1103515245+12345)%2147483648; return rs/2147483648; };
+const G=[['E0',60,215,10],['E3',160,215,7],['E7',260,215,3],['S0',385,215],['Sa',545,112,0,10,0,24],['Sb',690,112,0,17,0,17],['Sc',835,112,0,27,0,10],['SBa',545,318,0,10,1,24],['SBb',690,318,0,17,1,17],['SBc',835,318,0,27,1,10]];
+const NAME={E:'楕円銀河',S0:'レンズ状銀河',S:'渦巻銀河',SB:'棒渦巻銀河'}, kind=g=>g[3]?'E':g[0]==='S0'?'S0':g[5]?'SB':'S';
+const turn=(g,a)=>g[4]?-Math.log(Math.max(a,g[5]?6.5:3)/(g[5]?6.5:3))/Math.tan(g[4]*Math.PI/180):0;
+const flat=(g,a)=>{ if(!g[4]) return 0; const o=.45*Math.tan(g[4]*Math.PI/180); return !g[5]||a>=7.5?o:a<=5.5?.45:.45-(.45-o)*Math.log(a/5.5)/Math.log(7.5/5.5); };
+function star(n){ const L=[]; for(let i=0;i<n;i++){ const a=1.2*Math.pow(A1/1.2,Math.pow(rnd(),.55)), z=2*rnd()-1; L.push({a,u:rnd()*2*Math.PI,ci:z,nd:rnd()*2*Math.PI,bg:rnd()<.12}); } return L; }
+function pos(g,s,t,f){ const O=1/s.a;
+  if(g[3]){ const u=s.u+O*t, si=Math.sqrt(1-s.ci*s.ci), cu=Math.cos(u), su=Math.sin(u); return [s.a*(cu*Math.cos(s.nd)-su*s.ci*Math.sin(s.nd)), s.a*su*si*g[3]/10]; }
+  const e=s.bg?0:flat(g,s.a), al=turn(g,s.a)*f+OP*t, u=s.u+(O-OP)*t, x=s.a*(1+e)*Math.cos(u), y=s.a*(1-e)*Math.sin(u); return [x*Math.cos(al)-y*Math.sin(al),x*Math.sin(al)+y*Math.cos(al)]; }
+// ---- 整数だけの判定：輪ごとに、半周を 24 に分けた番地で混んでいる所を数える
+const DIR=[...Array(24)].map((_,k)=>[Math.round(1e4*Math.cos(Math.PI*k/24)),Math.round(1e4*Math.sin(Math.PI*k/24))]), EDGE=[...Array(16)].map((_,k)=>Math.floor(3500*3500*Math.pow(5,k)/Math.pow(4,k)));
+function measure(g,f,n){ const H=[...Array(15)].map(()=>new Array(24).fill(0)); let q=17; const r=()=>{ q=(q*1103515245+12345)%2147483648; return q/2147483648; };
+  for(let i=0;i<n;i++){ const s={a:1.2*Math.pow(20,r()),u:r()*2*Math.PI,bg:r()<.2}; let [x,y]=pos(g,s,0,f).map(v=>Math.round(v*1000)); if(y<0||(y===0&&x<0)){ x=-x; y=-y; } const r2=x*x+y*y; let k=-1; for(const b of EDGE) if(r2>=b) k++; if(k<0||k>14) continue; let c=-1; for(const [a,b] of DIR) if(a*y-b*x>=0) c++; H[k][c]++; }
+  const pk=H.map(h=>{ let m=-1,w=0; for(let k=0;k<24;k++){ const v=h[(k+23)%24]+h[k]+h[(k+1)%24]; if(v>m){ m=v; w=k; } } return w; }); return {pk,d:pk.slice(1).map((p,i)=>Math.abs((p-pk[i]+36)%24-12))}; }
+G.forEach(g=>{ if(g[4]) g.m=[...Array(17)].map((_,k)=>measure(g,k/16,k===16?20000:6000)); g.d=g.m&&g.m[16].d; });
+const crowd=(g,x,y,f)=>{ const q=g.m[Math.round(f*16)].pk, k=Math.min(14,Math.max(0,Math.floor(Math.log((x*x+y*y)/12.25)/Math.log(1.25)))), c=Math.atan2(y,x)-OP*T; return Math.abs(((c/Math.PI*24-q[k]-.5)%24+36)%24-12)<=3.5; };
+const SM=star(420), BG=star(1900); let cur=8,T=0,f=0,age=0,playing=true;
+function glow(x,y,r){ const g=ctx.createRadialGradient(x,y,1,x,y,r); g.addColorStop(0,'rgba(255,228,170,.95)'); g.addColorStop(1,'rgba(255,200,120,0)'); ctx.fillStyle=g; ctx.fillRect(x-r,y-r,2*r,2*r); }
+function gal(g,x,y,S,L,sz,f){ const K=kind(g), c=K==='E'?'#ffd08a':K==='S0'?'#e6d9b8':'#4666ad'; const A=[],B=[],D=[]; L.forEach((s,i)=>{ const p=pos(g,s,T,f); (K==='SB'&&s.a<5.5&&!s.bg?B:g.m&&crowd(g,p[0],p[1],f)?D:A).push([x+p[0]*S,y-p[1]*S,i%2?1:-1]); });
+  [[A,c],[D,'#cfe0ff'],[B,'#ffe45c']].forEach(([P,col])=>{ ctx.fillStyle=col; ctx.beginPath(); P.forEach(p=>tri(p[0],p[1],sz,p[2],1)); ctx.fill(); }); }
+let ctxM=ctx; const OF=G.map(()=>{ const c=document.createElement('canvas'); c.width=c.height=280; return c; }); let rr=0;
+function mini(i){ const g=G[i],K=kind(g),o=OF[i].getContext('2d'); o.setTransform(2,0,0,2,0,0); o.clearRect(0,0,140,140); ctx=o; glow(70,70,g[6]||(K==='E'?18:22)); gal(g,70,70,2.6,SM,3.8,1); ctx=ctxM; }
+G.forEach((g,i)=>mini(i));
+function draw(){ mini(rr++%10); mini(rr++%10); sky(); ctx.strokeStyle='#5d6c90'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(300,215); ctx.lineTo(335,215); ctx.moveTo(432,200); ctx.lineTo(490,135); ctx.moveTo(432,230); ctx.lineTo(490,295); ctx.stroke();
+  G.forEach((g,i)=>{ const K=kind(g); if(i===cur){ ctx.strokeStyle='#ffe45c'; ctx.lineWidth=1.6; ctx.strokeRect(g[1]-50,g[2]-52,100,120); } ctx.drawImage(OF[i],g[1]-70,g[2]-70,140,140); text(g[0],g[1],g[2]+63,i===cur?'#ffe45c':'#dfe5f0',17,'center'); });
+  text('楕円銀河',160,130,'#ffd08a',18,'center'); text('渦巻銀河',690,36,'#8fb4ff',18,'center'); text('棒渦巻銀河',690,406,'#ffe45c',18,'center'); text('レンズ状銀河',385,130,'#e6d9b8',18,'center');
+  ctx.strokeStyle='#33405c'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(20,418); ctx.lineTo(940,418); ctx.stroke();
+  const g=G[cur],K=kind(g),cx=232,cy=568; glow(cx,cy,(g[6]||20)*2.4); gal(g,cx,cy,7.6,BG,7.5,f); text(g[0],24,456,'#ffe45c',26); text(NAME[K],24,482,'#dfe5f0',16);
+  const X=430,Y=664;
+  if(g.d){ text(K==='SB'?'内側は向きをそろえたまま、外側だけ回す':'外側の楕円ほど、向きを回していく',X,452,'#dfe5f0',18); ctx.strokeStyle='#5d6c90'; ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+490,Y); ctx.stroke();
+    g.m[Math.round(f*16)].d.forEach((d,i)=>{ const h=Math.min(d,7)*28, bar=g[5]&&i<5; ctx.fillStyle=bar?'#ffe45c':'#8fb4ff'; ctx.fillRect(X+i*35+4,Y-Math.max(h,2),26,Math.max(h,2)); text(''+d,X+i*35+17,Y-Math.max(h,2)-7,'#dfe5f0',15,'center'); });
+    text('内側',X,Y+24,'#aab3c5',15); text('隣の輪との番地の差',X+245,Y+24,'#aab3c5',15,'center'); text('外側',X+490,Y+24,'#aab3c5',15,'right'); }
+  else if(K==='E'){ text('腕も棒もない。軸の長さの比だけで分ける',X,470,'#dfe5f0',18); [['長い軸',10,'#8fb4ff'],['短い軸',g[3],'#ffd08a']].forEach(([n,v,c],i)=>{ const y=510+i*52; text(n,X,y+19,'#aab3c5',16); for(let k=0;k<v;k++){ ctx.fillStyle=c; ctx.fillRect(X+72+k*32,y,28,26); } text(''+v,X+84+v*32,y+20,'#dfe5f0',18); }); text('10 － '+g[3]+' ＝ '+(10-g[3])+'　だから '+g[0],X,646,'#ffe45c',22); }
+  else { text('円盤はあるが、腕も棒もない',X,520,'#dfe5f0',20); text('どの向きも同じ混み方なので、',X,560,'#aab3c5',17); text('番地の差は読めない',X,586,'#aab3c5',17); } }
+function read(){ const g=G[cur],K=kind(g); $('r-t').textContent=g[0]+'　'+NAME[K]; $('r-b').textContent=K==='SB'?'棒がある':K==='E'?'円盤がない':'棒がない'; const o=g.d&&g.d.slice(-6); $('r-d').textContent=o?'平均 '+(o.reduce((a,b)=>a+b)/6).toFixed(1):'—'; $('r-p').textContent=g[4]?g[4]+'°':'—'; [...$('ps').children].forEach((e,j)=>e.style.fontWeight=j===cur?'700':'400'); }
+function pick(i){ cur=i; f=0; age=0; read(); }
+G.forEach((g,i)=>{ const b=document.createElement('button'); b.textContent=g[0]; b.style.padding='4px 8px'; b.onclick=()=>pick(i); $('ps').appendChild(b); });
+cv.style.cursor='pointer'; cv.onclick=e=>{ const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*960/r.width, y=(e.clientY-r.top)*720/r.height; G.forEach((g,i)=>{ if(Math.abs(x-g[1])<50&&Math.abs(y-g[2]-8)<60) pick(i); }); };
+let last=0; const ORD=[0,1,2,3,4,5,6,7,8,9]; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ const v=$('speed').value/4; T+=dt*.0042*v; age+=dt*v; f=Math.min(1,Math.max(0,(age-700)/3200)); if(age>8500) pick((cur+1)%10); } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; };
+pick(4); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

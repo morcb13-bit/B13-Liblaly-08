@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図38-1　太陽系では外側ほど遅く、銀河ではどこも同じ速さ</title>
+<meta name="claude:search" content="太陽系と銀河の回り方を並べる動く図。左は重さが中心だけにあり、外側の星ほど遅れていく。右は輪を一つ広げるごとに同じ重さを一つ足した場合で、どの星も同じ速さで回る。下の表で、半径の3乗を周期の2乗で割ると、中にある重さが整数で出る。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図38-1　太陽系では外側ほど遅く、銀河ではどこも同じ速さ</h1>
+    <div class="sub">模型。五つの星は、左右とも同じ半径 1・4・9・16・25 から、一列に並んで出発する</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="太陽系の回り方と銀河の回り方の比較"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <button id="again">最初から</button>
+      <button id="mode">輪 16 で足すのをやめる</button>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">時計（半径 1 の一周を 1 とする）</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">左：半径 25 の星の周回</div><div class="v" id="r-l"></div></div>
+      <div class="cell"><div class="k">右：半径 25 の星の周回</div><div class="v" id="r-r"></div></div>
+      <div class="cell"><div class="k">右：半径 25 の中の重さ</div><div class="v" id="r-m"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>尾の長さは、同じ時間に進んだ道のりである。左では、外側の星ほど尾が短い。右では、どの星の尾もほぼ同じ長さになる。いちばん内側の星だけは輪が小さいので、尾が輪を一周する手前で切ってある。</p>
+    <p>左の重さは、中心の黄色いギャスケット一つだけ。右は、輪を 1 広げるごとに、紫のギャスケットを一つずつ足してある。</p>
+    <p>下の表のいちばん下の行が、半径の 3 乗 ÷ 周期の 2 乗。輪の中にある重さを表す。左はどこでも 1、右は半径と同じ数だけ増える。</p>
+    <p>「輪 16 で足すのをやめる」を押すと、半径 25 の星だけが遅くなる。重さが尽きた所から先は、太陽系と同じ回り方に戻る。</p>
+    <p class="note">周期は、「刻み数の 2 乗 × 中の重さ」と「半径の 3 乗」の大小を整数で比べて決めた。紫のギャスケットは重さの数を表すもので、位置と色は表示。五つの半径は、実際の惑星や星の並びではない。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+
+const N=[1,4,9,16,25],S=1000; let stop=false,t=0,hold=0,playing=true,TL,TR;
+// T² × M ≧ S² × n³ を満たす最小の整数 T
+function ticks(M,n){ let lo=0,hi=S*n*n; const need=S*S*n*n*n; while(lo<hi){ const m=Math.floor((lo+hi)/2); if(m*m*M>=need) hi=m; else lo=m+1; } return lo; }
+const MR=n=>stop?Math.min(n,16):n;
+function setup(){ TL=N.map(n=>ticks(1,n)); TR=N.map(n=>ticks(MR(n),n)); }
+const P=8.1,COL=['#fff2b0','#ffc79c','#8db2ff','#7ee0c0','#ff9d8f'];
+function panel(cx,T,M,name){ const cy=258; N.forEach(n=>{ ctx.strokeStyle='#3b4868'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,cy,n*P,0,7); ctx.stroke(); });
+  const top=M(25); for(let k=2;k<=top;k++){ const a=k*2.39996; gasket(cx+k*P*Math.cos(a),cy-k*P*Math.sin(a),13,1,'#b48cff',2); }
+  gasket(cx,cy,10,1,'#ffe45c',1);
+  N.forEach((n,i)=>{ const a=Math.PI/2+2*Math.PI*Math.floor(t*S)/T[i], L=Math.min(5.6,2*Math.PI*.9*S/T[i],2*Math.PI*Math.floor(t*S)/T[i]); ctx.strokeStyle=COL[i]; ctx.globalAlpha=.75; ctx.lineWidth=3.5; ctx.beginPath(); ctx.arc(cx,cy,n*P,-a,-a+L); ctx.stroke(); ctx.globalAlpha=1; gasket(cx+n*P*Math.cos(a),cy-n*P*Math.sin(a),n===1?9:17,1,COL[i],2); });
+  text(name,cx,32,'#dfe5f0',20,'center');
+  const X=cx-120,D=62,Y=520; ['半径','一周','中の重さ'].forEach((s,j)=>text(s,X-24,Y+j*30,j===2?'#ffe45c':'#aab3c5',16,'right'));
+  N.forEach((n,i)=>{ const x=X+16+i*D, m=Math.round(n*n*n*S*S/T[i]/T[i]); text(''+n,x,Y,COL[i],17,'center'); text((T[i]/S).toFixed(T[i]%S?1:0),x,Y+30,'#dfe5f0',17,'center'); text(''+m,x,Y+60,'#ffe45c',18,'center'); ctx.fillStyle='#ffe45c'; ctx.fillRect(x-17,700-m*4,34,m*4); }); }
+function draw(){ sky(); panel(240,TL,()=>1,'重さは中心だけ（太陽系）'); panel(720,TR,MR,stop?'輪 16 まで一つずつ足す':'輪を広げるごとに一つ足す（銀河）'); ctx.strokeStyle='#33405c'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(480,20); ctx.lineTo(480,700); ctx.stroke();
+  $('r-t').textContent=t.toFixed(1); $('r-l').textContent=(t*S/TL[4]).toFixed(2)+' 周'; $('r-r').textContent=(t*S/TR[4]).toFixed(2)+' 周'; $('r-m').textContent=MR(25); }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ if(t<50) t+=dt*$('speed').value*.00025; else if((hold+=dt)>3000){ hold=0; t=0; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('again').onclick=()=>{ t=0; hold=0; }; $('mode').onclick=e=>{ stop=!stop; t=0; setup(); e.target.textContent=stop?'輪 25 まで足す':'輪 16 で足すのをやめる'; };
+setup(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

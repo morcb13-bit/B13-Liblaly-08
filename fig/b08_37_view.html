@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図37-2　同じ銀河が、見る向きで E7 にも E0 にも見える</title>
+<meta name="claude:search" content="楕円銀河の見かけの型が、見る向きで変わることを示す動く図。平たい銀河を、いろいろな向きから次々に見て、見かけの型 E0 から E7 を数えていく。数えた割合は、ハッブルが 1926 年の論文に載せた表の値に近づいていく。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図37-2　同じ銀河が、見る向きで E7 にも E0 にも見える</h1>
+    <div class="sub">模型。短い軸が長い軸の 3 / 10 の銀河を、球面の上で同じ割合に散らした向きから見る</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="平たい楕円銀河をいろいろな向きから見た形と、見かけの型の数"></canvas>
+    <div class="ctrl">
+      <button id="play">止める</button>
+      <span style="font-size:.85rem;color:var(--muted)">実際の型</span><span id="ps" style="display:flex;gap:6px;flex-wrap:wrap"></span>
+      <label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label>
+    </div>
+    <div class="read">
+      <div class="cell"><div class="k">実際の型</div><div class="v" id="r-t"></div></div>
+      <div class="cell"><div class="k">いまの見かけの型</div><div class="v" id="r-s"></div></div>
+      <div class="cell"><div class="k">見た向きの数</div><div class="v" id="r-n"></div></div>
+      <div class="cell"><div class="k">実際と同じ型に見えた割合</div><div class="v" id="r-p"></div></div>
+    </div>
+  </div>
+  <section class="desc">
+    <p>左の銀河は、ずっと同じ一つの銀河である。変わるのは見る向きだけ。左下の小さな図は、銀河を真横から見た断面で、黄色い矢印がいまの視線を表す。</p>
+    <p>真横から見ると、いちばん平たく見える。軸の真上から見ると、まん丸に見える。写真に写るのは、どれか一つの向きだけなので、見かけの型から実際の平たさは決まらない。</p>
+    <p>右の柱は、見た向きを一つずつ足していった数。白い線は、ハッブルが 1926 年の論文に載せた割合である。数が増えるほど、柱は白い線に近づく。</p>
+    <p class="note">見かけの型は、整数の足し算・掛け算と、奇数の 2 乗との大小だけで決めている。向きは、黄金比の足し算で偏りなく散らした。星の動きと画面への換算は、観察者側の表示。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+
+const HUB={7:[.055,.111,.114,.116,.121,.132,.164,.187],5:[.067,.140,.148,.166,.216,.263],3:[.100,.225,.299,.376],1:[.300,.700]};
+let rs=5; const rnd=()=>{ rs=(rs*1103515245+12345)%2147483648; return rs/2147483648; };
+const ST=[]; for(let i=0;i<1300;i++){ ST.push({a:.06+.94*Math.pow(rnd(),1.5),u:rnd()*6.2832,ci:2*rnd()-1,nd:rnd()*6.2832}); }
+const N=10000,M=2*N; let E=7,H,cnt,i0,j0,j1,ph,T=0,playing=true,hold=0;
+// 見かけの型：4·(d²(M² − j²) + 100·j²) を、奇数 19, 17, …, 7 の 2 乗 × M² と比べる
+function seen(j){ const d=10-E, v=4*(d*d*(M*M-j*j)+100*j*j); let n=0; for(const o of [19,17,15,13,11,9,7]) if(v<=o*o*M*M) n++; return n; }
+const PHI=(Math.sqrt(5)-1)/2, dir=i=>2*Math.floor(((i*PHI+.13)%1)*N)+1;
+function pick(e){ E=e; H=new Array(8).fill(0); cnt=0; i0=0; j0=dir(0); j1=dir(1); ph=0; hold=0; H[seen(j0)]++; cnt=1; [...$('ps').children].forEach(b=>b.style.fontWeight=b.dataset.e==e?'700':'400'); }
+function draw(){ sky(); const w=Math.min(1,ph*1.8), s=w*w*(3-2*w), c=(j0+(j1-j0)*s)/M, si=Math.sqrt(1-c*c), q=(10-E)/10, p=Math.sqrt(q*q*si*si+c*c), cx=255,cy=262,R=200, n=seen(Math.round(j0+(j1-j0)*s));
+  const g=ctx.createRadialGradient(0,0,2,0,0,R*.6); g.addColorStop(0,'rgba(255,228,170,.9)'); g.addColorStop(1,'rgba(255,200,120,0)'); ctx.save(); ctx.translate(cx,cy); ctx.scale(1,p); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R*.6,0,7); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#ffd08a'; ctx.beginPath(); ST.forEach((s,i)=>{ const u=s.u+T/(.25+s.a), cu=Math.cos(u), su=Math.sin(u), k=Math.sqrt(1-s.ci*s.ci), x=s.a*(cu*Math.cos(s.nd)-su*s.ci*Math.sin(s.nd)), y=s.a*(cu*Math.sin(s.nd)+su*s.ci*Math.cos(s.nd)), z=s.a*su*k*q; tri(cx+x*R,cy-(y*c+z*si)*R,9,i%2?1:-1,1); }); ctx.fill();
+  ctx.strokeStyle='#dfe5f0'; ctx.globalAlpha=.7; ctx.lineWidth=1.4; ctx.setLineDash([6,5]); ctx.beginPath(); ctx.ellipse(cx,cy,R*1.02,R*p*1.02,0,0,7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+  text('いまの見かけ',24,40,'#aab3c5',17); text('E'+n,140,42,'#ffe45c',30);
+  // 断面と視線
+  const ix=255,iy=590,r=62, L=128; ctx.fillStyle='rgba(255,208,138,.35)'; ctx.strokeStyle='#ffd08a'; ctx.beginPath(); ctx.ellipse(ix,iy,r,r*q,0,0,7); ctx.fill(); ctx.stroke(); const ex=ix+si*L, ey=iy-c*L*.86; ctx.strokeStyle='#ffe45c'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.moveTo(ex,ey); ctx.lineTo(ix+si*24,iy-c*24*.86); ctx.stroke(); const an=Math.atan2(iy-ey,ix-ex), hx=ix+si*18, hy=iy-c*18*.86; ctx.fillStyle='#ffe45c'; ctx.beginPath(); ctx.moveTo(hx,hy); ctx.lineTo(hx-15*Math.cos(an-.4),hy-15*Math.sin(an-.4)); ctx.lineTo(hx-15*Math.cos(an+.4),hy-15*Math.sin(an+.4)); ctx.fill(); text('見る人',ex+8,ey-6,'#ffe45c',15); text('真横から見た断面（実際は E'+E+'）',ix,690,'#aab3c5',16,'center');
+  // 数えた割合
+  const X=520,Y=600,BW=48,K=E===1?600:E===3?1050:1650; text('見かけの型ごとの割合',X,60,'#dfe5f0',19); ctx.strokeStyle='#5d6c90'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(X,Y); ctx.lineTo(X+8*52,Y); ctx.stroke();
+  for(let k=0;k<8;k++){ const x=X+k*52+2, h=H[k]/cnt*K; ctx.fillStyle=k===E?'#ffe45c':'#6f9dff'; if(k<=E) ctx.fillRect(x,Y-h,BW,h); if(HUB[E][k]!==undefined){ const y=Y-HUB[E][k]*K; ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x-1,y); ctx.lineTo(x+BW+1,y); ctx.stroke(); } text('E'+k,x+BW/2,Y+24,k===n?'#ffe45c':'#dfe5f0',17,'center'); if(k<=E) text((100*H[k]/cnt).toFixed(0)+'%',x+BW/2,Y+48,'#aab3c5',15,'center'); }
+  text('白い線：ハッブルの表（1926 年）',X,686,'#ffffff',16);
+  $('r-t').textContent='E'+E; $('r-s').textContent='E'+n; $('r-n').textContent=cnt; $('r-p').textContent=(100*H[E]/cnt).toFixed(1)+' %'; }
+[7,5,3,1].forEach(e=>{ const b=document.createElement('button'); b.textContent='E'+e; b.dataset.e=e; b.style.padding='4px 10px'; b.onclick=()=>pick(e); $('ps').appendChild(b); });
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ const v=$('speed').value/4; T+=dt*.0009; if(cnt<300){ ph+=dt*v/(cnt<12?900:cnt<40?420:230); if(ph>=1){ ph=0; i0++; j0=j1; j1=dir(i0+1); H[seen(j0)]++; cnt++; } } else if((hold+=dt)>5000) pick(E===7?5:E===5?3:E===3?1:7); } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; };
+pick(7); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
