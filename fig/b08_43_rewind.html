@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図43-1　さかのぼるほど、小さく、熱くなり、物がほどけていく</title>
+<meta name="claude:search" content="ビッグバンへ時間をさかのぼる動く図。宇宙が小さく熱くなるにつれて、銀河が原子に、原子が原子核と電子に、原子核が陽子と中性子に、最後はクオークにほどけていく。逆向きに進めると、宇宙に物ができていく順番になる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/730;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図43-1　さかのぼるほど、小さく、熱くなり、物がほどけていく</h1>
+    <div class="sub">いまから、始まりの 100 万分の 1 秒ほどあとまで</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="730" aria-label="宇宙の大きさを表すラッパの形と、その中身を拡大した円"></canvas>
+    <div class="ctrl"><button id="back">一つ昔へ</button><button id="fwd">一つ今へ</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read"></div>
+  </div>
+  <section class="desc">
+    <p>時間をさかのぼるほど、宇宙は小さく、熱くなり、物がほどけていく。銀河は原子に、原子は原子核と電子に、原子核は陽子と中性子に、陽子と中性子はクオークに分かれる。</p>
+    <p>下のラッパの形が、宇宙の大きさ。右の口がいま、左へ行くほど昔である。赤い輪の所の中身を、上の円に拡大して見せている。</p>
+    <p>左の端まで行くと、向きが変わる。クオークが三つずつ集まって陽子と中性子になり、原子核になり、原子になり、銀河になる。これがビッグバンのあとに起きたことである。</p>
+    <p>ラッパの上を押すと、その時代へ移る。</p>
+    <p class="note">原子から先の場面では、同じ 96 個のクオークが組み替わっているだけで、増えも減りもしない（水素 24 個とヘリウム 2 個の分）。明るい色が u、暗い色が d のクオーク、赤い球が陽子、青い球が中性子、茶色の小さなギャスケットが電子。粒の大きさや間隔は、見やすさのための描き方。ラッパの縦の幅は、幅を半分にした回数に合わせて縮めて描いてあり、本当の細り方はもっとずっと急である。熱いころにあふれていた電子と陽電子の組は省いた。</p>
+  </section>
+</div>
+<script>
+const ROW=[["2.7 K","138億年","460億光年",55.15,0.44],["5.5 K","58.4億年","230億光年",54.88,0.74],["11 K","21.4億年","115億光年",54.61,1.04],["22 K","7.59億年","57.5億光年",54.34,1.34],["44 K","2.68億年","28.8億光年",54.07,1.64],["87 K","9,403万年","14.4億光年",53.8,1.94],["174 K","3,287万年","7.19億光年",53.53,2.24],["349 K","1,138万年","3.59億光年",53.25,2.54],["698 K","388万年","1.8億光年",52.98,2.84],["1,395 K","129万年","8,985万光年",52.71,3.14],["2,791 K","41万年","4,492万光年",52.44,3.45],["5,582 K","13万年","2,246万光年",52.17,3.75],["1万 K","4万年","1,123万光年",51.9,4.05],["2万 K","9,966年","562万光年",51.63,4.35],["4万 K","2,634年","281万光年",51.36,4.65],["9万 K","679年","140万光年",51.09,4.95],["18万 K","173年","70万光年",50.82,5.25],["36万 K","44年","35万光年",50.55,5.55],["71万 K","11年","18万光年",50.28,5.85],["143万 K","2.7年","9万光年",50.01,6.16],["286万 K","250 日","4万光年",49.74,6.46],["572万 K","63 日","2万光年",49.47,6.76],["1,143万 K","16 日","1万光年",49.2,7.06],["2,286万 K","4 日","5,484光年",48.93,7.36],["4,573万 K","23 時間","2,742光年",48.66,7.66],["9,145万 K","6 時間","1,371光年",48.39,7.96],["1.83億 K","約 88 分","685光年",48.12,8.26],["3.66億 K","約 22 分","343光年",47.85,8.56],["7.32億 K","約 6 分","171光年",47.58,8.86],["14.6億 K","75 秒","86光年",47.31,9.17],["29.3億 K","15 秒","43光年",47.04,9.47],["49.1億 K","4.7 秒","21光年",46.77,9.69],["86.2億 K","1.4 秒","11光年",46.5,9.94],["168億 K","0.36 秒","5.4光年",46.23,10.22],["335億 K","0.089 秒","2.7光年",45.96,10.53],["670億 K","0.022 秒","1.3光年",45.69,10.83],["1,339億 K","0.0056 秒","0.67光年",45.42,11.13],["2,676億 K","0.0014 秒","0.33光年",45.15,11.43],["5,297億 K","100 万分の 349 秒","0.17光年",44.88,11.72],["9,720億 K","100 万分の 91 秒","7,916億 km",44.61,11.99],["1.7 × 10¹² K","100 万分の 24 秒","3,958億 km",44.34,12.24],["2.7 × 10¹² K","100 万分の 7 秒","1,979億 km",44.07,12.44],["5.0 × 10¹² K","100 万分の 2 秒","990億 km",43.8,12.7],["9.6 × 10¹² K","100 万分の 0 秒","495億 km",43.53,12.98],["1.9 × 10¹³ K","100 万分の 0 秒","247億 km",43.26,13.27],["3.6 × 10¹³ K","100 万分の 0 秒","124億 km",42.99,13.56],["7.1 × 10¹³ K","100 万分の 0 秒","61.8億 km",42.72,13.85],["1.4 × 10¹⁴ K","100 万分の 0 秒","30.9億 km",42.45,14.14],["2.7 × 10¹⁴ K","100 万分の 0 秒","15.5億 km",42.18,14.43],["5.3 × 10¹⁴ K","100 万分の 0 秒","7.73億 km",41.9,14.72],["1.0 × 10¹⁵ K","100 万分の 0 秒","3.87億 km",41.63,15.01],["2.0 × 10¹⁵ K","100 万分の 0 秒","1.93億 km",41.36,15.31],["4.1 × 10¹⁵ K","100 万分の 0 秒","9,663万 km",41.09,15.61],["8.2 × 10¹⁵ K","100 万分の 0 秒","4,832万 km",40.82,15.91],["1.6 × 10¹⁶ K","100 万分の 0 秒","2,416万 km",40.55,16.21],["3.3 × 10¹⁶ K","100 万分の 0 秒","1,208万 km",40.28,16.51],["6.5 × 10¹⁶ K","100 万分の 0 秒","604万 km",40.01,16.81],["1.3 × 10¹⁷ K","100 万分の 0 秒","302万 km",39.74,17.12],["2.6 × 10¹⁷ K","100 万分の 0 秒","151万 km",39.47,17.42],["5.2 × 10¹⁷ K","100 万分の 0 秒","75万 km",39.2,17.72],["1.0 × 10¹⁸ K","100 万分の 0 秒","38万 km",38.93,18.02],["2.1 × 10¹⁸ K","100 万分の 0 秒","19万 km",38.66,18.32]];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+
+// 止まって見せる六つの場面。h は、いまの幅を半分にした回数
+const SC=[{h:0,t:'いま',a:'銀河が散らばっている',b:'銀河どうしは遠く離れ、宇宙は冷たい',z:''},
+ {h:7,t:'星ができる前',a:'水素とヘリウムの原子だけ',b:'銀河も星もまだない。原子が漂っている',z:'いまの、大きな泡くらい'},
+ {h:12,t:'光が閉じこめられる',a:'原子がほどけて、電子が飛び回る',b:'光は電子にぶつかって進めず、霧のように光る',z:'アンドロメダ銀河までの 4 倍ほど'},
+ {h:28.4,t:'原子核ができる',a:'陽子と中性子が、組になったところ',b:'これより熱いと、ヘリウムの原子核もほどける',z:'夜空に見える明るい星までくらい'},
+ {h:33,t:'原子核もほどける',a:'陽子と中性子が、ばらばらに飛ぶ',b:'陽子と中性子は、たえず入れ替わる',z:'となりの恒星までくらい'},
+ {h:42,t:'陽子もほどける',a:'クオークが、ばらばらに飛ぶ',b:'ここでは、陽子も中性子も形を保てない',z:'太陽系の果てくらい'}];
+const M=SC.length-1; let u=0,dir=1,hold=2600,playing=true,T=0,sd=7; const rnd=()=>(sd=(sd*1103515245+12345)%2147483648)/2147483648;
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), sm=(a,b,x)=>{ x=cl((x-a)/(b-a),0,1); return x*x*(3-2*x); }, lerp=(a,b,t)=>a+(b-a)*t;
+const COL=[[.4,[13,20,38]],[2.3,[24,22,42]],[3.3,[128,40,20]],[3.7,[226,128,48]],[4.3,[250,226,176]],[8.8,[196,212,255]],[10.2,[176,186,255]],[13,[226,196,255]]];
+function heat(v){ let i=0; while(i<COL.length-2&&v>COL[i+1][0]) i++; const a=COL[i],b=COL[i+1],t=cl((v-a[0])/(b[0]-a[0]),0,1); return a[1].map((c,k)=>Math.round(lerp(c,b[1][k],t))); }
+const logT=h=>{ const i=Math.min(ROW.length-2,Math.floor(h)); return lerp(ROW[i][4],ROW[i+1][4],h-i); };
+const hOf=v=>{ const i=Math.min(M-1,Math.floor(v)); return lerp(SC[i].h,SC[i+1].h,v-i); };
+// 同じ 96 個のクオークを、組み替えていくだけ：陽子 28 個と中性子 4 個 ＝ 水素 24 個とヘリウム 2 個
+const CX=262,CY=236,RV=188, D=[]; const pt=()=>({x:0,y:0,p:rnd()*6.28,q:rnd()*6.28,a:rnd()*.5+.35,b:rnd()*.5+.35});
+const spot=(i,n,r)=>{ const a=i*2.39996,d=r*Math.sqrt((i+.5)/n); return [d*Math.cos(a),d*Math.sin(a)]; };
+const NU=Array.from({length:32},(_,i)=>({n:i<8&&i%2?1:0,g:i<8?(i<4?0:1):i-6,f:pt(),h:spot((i*13)%32,32,158),e:pt(),eh:spot((i*7+3)%32,32,168),q:[0,1,2].map(k=>({f:pt(),h:spot((i*3+k)*29%96,96,170)}))}));
+const GC=Array.from({length:26},(_,i)=>({f:pt(),h:spot((i*11)%26,26,152)}));
+const GX=Array.from({length:9},(_,i)=>({h:spot(i,9,150),r:22+rnd()*13,t:rnd()*6,k:.45+rnd()*.5}));
+const wob=(o,amp)=>[o.h[0]+amp*Math.sin(T*o.f.a+o.f.p),o.h[1]+amp*Math.cos(T*o.f.b+o.f.q)];
+function gas(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function galaxy(x,y,r,t,k,al){ ctx.save(); ctx.globalAlpha=al; ctx.translate(x,y); ctx.rotate(t); ctx.scale(1,k); const g=ctx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,'#fff3d0'); g.addColorStop(.25,'rgba(255,220,150,.65)'); g.addColorStop(1,'rgba(120,150,255,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill(); ctx.strokeStyle='rgba(190,210,255,.85)'; ctx.lineWidth=2.4; for(let j=0;j<2;j++){ ctx.beginPath(); for(let i=0;i<=26;i++){ const a=i*.17+j*Math.PI,d=r*.16*Math.exp(i*.068); ctx.lineTo(d*Math.cos(a),d*Math.sin(a)); } ctx.stroke(); } ctx.restore(); }
+const QU=['#ff5a50','#3fc060','#4b80ff'],QD=['#a8262a','#1f7a3c','#2446b0'];
+function inside(h,v){ const c=heat(v); ctx.save(); ctx.beginPath(); ctx.arc(CX,CY,RV,0,7); ctx.fillStyle='rgb('+c.join()+')'; ctx.fill(); ctx.clip();
+  const gal=1-sm(2,4.5,h), atom=1-sm(9,11,h), at=sm(3.5,6,h), he=1-sm(28.8,31,h), nuc=1-sm(38.6,41,h), jit=lerp(5,24,sm(9,40,h));
+  if(gal>0) GX.forEach(g=>{ const z=1-.35*sm(0,4,h); galaxy(CX+g.h[0]*z,CY+g.h[1]*z,g.r,g.t+T*.05,g.k,gal); });
+  ctx.globalAlpha=at;
+  // 光：霧の中で、電子にぶつかって向きを変える
+  const li=sm(9,11.5,h)*(1-.35*sm(30,40,h)); if(li>0) for(let i=0;i<34;i++){ const k=Math.floor(T*1.6+i*.37),f=(T*1.6+i*.37)%1,A=(i*2.4+k*2.1+i*k*.7),R0=spot((i*17+k*5)%60,60,180),x=CX+R0[0]+Math.cos(A)*46*(f-.5),y=CY+R0[1]+Math.sin(A)*46*(f-.5); ctx.strokeStyle='rgba(255,255,255,'+(.75*li*Math.sin(f*3.14))+')'; ctx.lineWidth=2.5; ctx.beginPath(); for(let j=0;j<=12;j++){ const d=j*2.2,w=3.4*Math.sin(j*1.5); ctx.lineTo(x+Math.cos(A)*d-Math.sin(A)*w,y+Math.sin(A)*d+Math.cos(A)*w); } ctx.stroke(); }
+  NU.forEach((n,i)=>{ const gc=wob(GC[n.g],jit*.5), fr=wob(n,jit), k=n.g<2?[[-6.5,-6.5],[6.5,-6.5],[6.5,6.5],[-6.5,6.5]][i%4]:[0,0], hold2=n.g<2?he:he, x=CX+lerp(fr[0],gc[0]+k[0],hold2), y=CY+lerp(fr[1],gc[1]+k[1],hold2);
+    const fl=h>31&&nuc>0?(Math.floor(T*.7+i*1.7)%4===0?1:0):n.n, R=8.5;
+    if(atom>0&&(n.g>1||i%4===0)){ ctx.globalAlpha=at*atom; const cx=CX+gc[0],cy=CY+gc[1]; gas(cx,cy,n.g<2?62:44,1,n.g<2?'rgba(214,170,255,.55)':'rgba(120,200,255,.5)',2); ctx.globalAlpha=at; }
+    if(!n.n&&atom<1){ const e=wob({h:n.eh,f:n.e},30); ctx.globalAlpha=at*(1-atom)*(1-.6*sm(38,41,h)); gas(CX+e[0],CY+e[1],11,1,'#7a4b00',1); ctx.globalAlpha=at; }
+    if(nuc>0){ ctx.globalAlpha=at*nuc; ctx.fillStyle=fl?'rgba(70,120,255,.92)':'rgba(240,72,52,.92)'; ctx.beginPath(); ctx.arc(x,y,R,0,7); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=1.2; ctx.stroke(); ctx.globalAlpha=at; }
+    n.q.forEach((q,j)=>{ const a=j*2.094+T*.6+i,f=wob(q,30),X=lerp(CX+f[0],x+4*Math.cos(a),nuc),Y=lerp(CY+f[1],y+4*Math.sin(a),nuc),d=fl?j>0:j>1; gas(X,Y,lerp(15,5.5,nuc),d?-1:1,nuc>.5?(d?'#ffe9a0':'#fff'):(d?QD:QU)[j],nuc>.5?0:1); }); });
+  ctx.globalAlpha=1; ctx.restore(); ctx.strokeStyle='#dfe5f0'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(CX,CY,RV,0,7); ctx.stroke(); }
+// 下のラッパ：右がいま、左が始まり
+const X=v=>870-v*150, YB=556, HH=h=>8+92*Math.pow(1-h/46,1.15);
+function horn(){ for(let x=60;x<=870;x+=3){ const v=(870-x)/150,h=v<=M?hOf(v):42+(v-M)*9,c=heat(logT(Math.min(h,60))); const y=HH(Math.min(h,45.9)); ctx.fillStyle='rgb('+c.map(k=>Math.min(255,k+14)).join()+')'; ctx.fillRect(x,YB-y,3.4,2*y); } ctx.strokeStyle='#7f90ba'; ctx.lineWidth=2; for(const s of [-1,1]){ ctx.beginPath(); for(let x=60;x<=872;x+=6){ const v=(870-x)/150,h=v<=M?hOf(v):42+(v-M)*9; ctx.lineTo(x,YB+s*HH(Math.min(h,45.9))); } ctx.stroke(); } ctx.beginPath(); ctx.ellipse(872,YB,16,HH(0),0,0,7); ctx.stroke();
+  SC.forEach((q,i)=>{ const on=Math.abs(u-i)<.35,r=ROW[Math.round(q.h)]; text(r[1]+(i?'':'（いま）'),X(i),692,on?'#fff':'#8b97b3',on?19:16,'center'); text(r[0],X(i),716,on?'#ffd84a':'#8b97b3',16,'center'); }); text('始まりからの時間',12,668,'#8b97b3',15); text('？',38,YB+10,'#dfe5f0',28,'center'); }
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,730); const h=hOf(u),v=logT(h),y=HH(h),x=X(u);
+  horn(); ctx.fillStyle='rgba(255,255,255,.10)'; ctx.beginPath(); ctx.moveTo(CX-RV*.94,CY+RV*.34); ctx.lineTo(x,YB-y); ctx.lineTo(CX+RV*.94,CY+RV*.34); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='#ff7b72'; ctx.lineWidth=4; ctx.beginPath(); ctx.ellipse(x,YB,Math.max(5,y*.17),y,0,0,7); ctx.stroke(); inside(h,v);
+  const i=Math.round(u),q=SC[i],r=ROW[Math.round(h)]; text('中を拡大して見ると',CX,30,'#aab3c5',17,'center');
+  text(q.t,490,82,'#fff',32); text(q.a,490,122,'#ffd84a',22); text(q.b,490,154,'#cfd8ee',18);
+  text('温度',490,214,'#8b97b3',17); text(r[0],650,216,'#fff',27); text('いま見えている宇宙の、',490,262,'#8b97b3',17); text('全部の半径',490,286,'#8b97b3',17); text(r[2],650,288,'#fff',27); if(q.z) text('（'+q.z+'）',650,318,'#cfd8ee',18);
+  const lg=[[],[['#f04834','陽子'],['#4678ff','中性子'],['#6fb7e8','水素原子'],['#c49be8','ヘリウム原子']],[['#f04834','陽子'],['#4678ff','中性子'],['#b8782a','電子'],['#fff','光（波線）']],[['#f04834','陽子'],['#4678ff','中性子'],['#b8782a','電子'],['#fff','光（波線）']],[['#f04834','陽子'],['#4678ff','中性子'],['#b8782a','電子'],['#fff','光（波線）']],[['#ff5a50','赤・緑・青の三角がクオーク'],['#fff','光（波線）']]][i]; let lx=490; lg.forEach(([c,t])=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(lx+6,412,6,0,7); ctx.fill(); text(t,lx+18,418,'#cfd8ee',16); lx+=36+ctx.measureText(t).width; });
+  text(dir>0?'← 時間をさかのぼる':'時間を進める →',490,378,'#ff9d8f',21); }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; T+=dt/1000; if(playing){ if(hold>0) hold-=dt*$('speed').value/5; else { const a=u; u+=dir*dt*$('speed').value/5/2600; const k=dir>0?Math.floor(u):Math.ceil(u),k0=dir>0?Math.floor(a):Math.ceil(a); if(k!==k0||u>=M||u<=0){ u=cl(k,0,M); hold=3400; if(u>=M) dir=-1; else if(u<=0) dir=1; } } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('back').onclick=()=>{ dir=1; u=Math.min(M,Math.floor(u+1.001)); hold=6000; if(u>=M) dir=-1; }; $('fwd').onclick=()=>{ dir=-1; u=Math.max(0,Math.ceil(u-1.001)); hold=6000; if(u<=0) dir=1; };
+cv.style.cursor='pointer'; cv.onclick=e=>{ const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*730/r.height; if(y<430) return; u=cl(Math.round((870-x)/150),0,M); hold=8000; dir=u>=M?-1:1; };
+window.__u=v=>{ u=v; playing=false; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図45-2　行き止まりの 1 は、前の宇宙の端だった</title>
+<meta name="claude:search" content="時間をさかのぼる動く図。B13 の足し算の三角では、どの場所の出どころもてっぺんの 1 に着いて行き止まりになる。引いて見ると、その 1 は前の宇宙 B11 の端に残った 1 で、道はまだ続いている。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/640;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図45-2　行き止まりの 1 は、前の宇宙の端だった</h1>
+    <div class="sub">B13 の宇宙観。どの場所からも、出どころを上へたどる</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="640" aria-label="足し算の三角を上へさかのぼり、前の宇宙の端に着く図"></canvas>
+    <div class="ctrl"><button id="sw">別の場所に立つ</button><button data-k="1">さかのぼる</button><button data-k="2">行き止まり</button><button data-k="3">前の宇宙から見る</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+
+  </div>
+  <section class="desc">
+    <p>第43章の足し算の三角を、下から上へさかのぼる。黄色が、選んだ場所の出どころになった所。</p>
+    <p>どこから始めても、出どころは上へ行くほど絞られ、てっぺんの 1 に着く。しきい値 13 の規則だけでは、そこから先へは戻れない。</p>
+    <p>引いて見ると、その 1 は、前の宇宙 B11 の終わりに残った、端の 1 である。B11 の中では、その上にも 1 があり、道は続いている。</p>
+    <p class="note">B13 の宇宙観を描いた模型。数は、どちらの三角も実際に足し算で出したもの。B11 の三角は、いちばん小さい 11 段ぶんだけを描いてある。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function gasket(x,y,s,lv,col,al){ ctx.globalAlpha=al===undefined?1:al; ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,1,lv); ctx.fill(); ctx.globalAlpha=1; }
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=t=>{ t=cl(t,0,1); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
+
+function table(p,n){ const R=[[1]]; for(let i=0;i<n;i++){ const r=R[i],o=[1]; for(let j=1;j<r.length;j++){ const s=r[j-1]+r[j]; o.push(s>=p?s-p:s); } o.push(1); R.push(o); } return R; }
+const N=12,T13=table(13,N),T11=table(11,11),H=38,WW=43,LEN=[4,8,5,6,6]; let ph=0,t=0,playing=true,last=0,pick=5;
+const reach=[...Array(N+1)].map(()=>new Set()); function aim(k){ pick=k; reach.forEach(s=>s.clear()); reach[N].add(k); for(let n=N;n>0;n--) reach[n].forEach(j=>{ if(j<n) reach[n-1].add(j); if(j>0) reach[n-1].add(j-1); }); } aim(5);
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,640); const f=t/LEN[ph];
+  const M=[['いまの、ある場所に立つ','この数は、上の二つを足してできた。その二つも、上の二つを足してできた'],['出どころを、上へ上へとさかのぼる','広がっていた出どころが、だんだん絞られていく'],['どの道も、てっぺんの 1 で行き止まり','しきい値 13 の規則では、この 1 の上に、足す相手がいない'],['しきい値 11 の宇宙から見ると','てっぺんの 1 は、前の宇宙 B11 の終わりに残った、端の 1 だった'],['行き止まりは、向こう側から見れば途中','道は、前の宇宙の中を、まだ上へ続いている']][ph]; text(M[0],480,36,'#fff',25,'center'); text(M[1],480,66,ph>1?'#ffcf4a':'#cfd8ee',18,'center');
+  const z=ph<3?1:ph===3?lerp(1,.42,ease(f*1.6)):.42, ax=ph<3?480:lerp(480,330,ph===3?ease(f*1.6):1), ay=ph<3?112:lerp(112,410,ph===3?ease(f*1.6):1), up=ph===0?N:ph===1?N-Math.floor(f*1.12*(N+.99)):0;
+  const P=(i,j)=>[ax+(j-i/2)*WW*z,ay+i*H*z];
+  T13.forEach((r,i)=>r.forEach((v,j)=>{ const on=i>=Math.max(0,up)&&reach[i].has(j),[x,y]=P(i,j); if(v) gasket(x,y+3*z,40*z,2,on?'#ffcf4a':'#4a4f63',on?1:.5); if(z>.8) text(v,x,y+9,on?'#fff':'#6d7791',v>9?14:16,'center'); }));
+  if(ph>=1&&ph<3){ ctx.strokeStyle='rgba(255,207,74,.55)'; ctx.lineWidth=2; for(let n=N;n>Math.max(0,up);n--) reach[n].forEach(j=>[j-1,j].forEach(k=>{ if(k>=0&&k<n){ const a=P(n,j),b=P(n-1,k); ctx.beginPath(); ctx.moveTo(a[0],a[1]-8); ctx.lineTo(b[0],b[1]+14); ctx.stroke(); } })); }
+  if(ph===0){ const [x,y]=P(N,pick); ctx.strokeStyle='#ff7b6b'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y+2,24,0,7); ctx.stroke(); }
+  if(ph===2){ ctx.strokeStyle='#ff7b6b'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(400,86); ctx.lineTo(560,86); ctx.stroke(); }
+  if(ph>=3){ const a=ph===3?ease(f*1.6-.4):1,zz=.66,bx=ax+11/2*WW*zz,by=ay-11*H*zz,Q=(i,j)=>[bx+(j-i/2)*WW*zz,by+i*H*zz]; T11.forEach((r,i)=>r.forEach((v,j)=>{ if(!v||(i===11&&j===0)) return; const [x,y]=Q(i,j),path=ph===4&&j===0&&i>=11-Math.floor(f*1.3*12); gasket(x,y+3,40*zz,2,path?'#ffcf4a':'#5fa8ff',a*(path?1:.55)); })); text('前の宇宙 B11',bx+150,by+40,'#8db2ff',21); text('B13 の宇宙',ax+130,ay+80,'#ffcf4a',21); text('ここが、B13 の始まり',ax-26,ay+4,'#ff9d8f',18,'right'); } }
+function loop(now){ const dt=Math.min(.06,(now-last)/1000); last=now; if(playing){ t+=dt*$('speed').value/5; if(t>=LEN[ph]){ t=0; ph=(ph+1)%5; if(!ph) aim((pick+4)%(N+1)); } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ ph=+b.dataset.k; t=0; }); $('sw').onclick=()=>{ aim((pick+4)%(N+1)); ph=0; t=0; }; window.__at=(a,b)=>{ ph=a; t=b*LEN[a]; playing=false; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

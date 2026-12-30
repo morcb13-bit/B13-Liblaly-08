@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図46-1　時間の符号を裏返すと、始まりが丸くなる</title>
+<meta name="claude:search" content="無境界仮説の動く図。宇宙の始まりの近くで時間の符号を裏返すと、とがって途切れていた先が、縁のない丸い底に替わる。足す奇数の順が、くびれをはさんで裏返る。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/620;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図46-1　時間の符号を裏返すと、始まりが丸くなる</h1>
+    <div class="sub">ハートル–ホーキングの無境界仮説の形を、足し算で描く</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="620" aria-label="とがった始まりが、丸い底に替わる図"></canvas>
+    <div class="ctrl"><button data-k="0">とがった始まり</button><button data-k="1">符号を裏返す</button><button data-k="2">底を通り過ぎる</button><button data-k="3">足す奇数</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+
+  </div>
+  <section class="desc">
+    <p>輪の大きさが、その時の宇宙の大きさ。上へ行くほどいまに近い。ふつうの時間のままで昔へ戻ると、先がとがって途切れる。</p>
+    <p>始まりの近くだけ、時間の符号を裏返す。すると、とがった先が丸い底に替わる。底まで下りても、そのまま反対側へ上がっていくだけで、縁には行き当たらない。</p>
+    <p>くびれより下では、大きい奇数から小さい奇数へ、上では小さい奇数から大きい奇数へと足していく。くびれで、増え方の順が裏返る。</p>
+    <p class="note">ハートルとホーキングの無境界仮説の形を、奇数の足し算で描いた模型。くびれの半径² を 100 とした。輪の描画と、とがった形から丸い形へ替わる途中は、観察者側の小数の表示。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function gasket(x,y,s,lv,col,al){ ctx.globalAlpha=al===undefined?1:al; ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,1,lv); ctx.fill(); ctx.globalAlpha=1; }
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=t=>{ t=cl(t,0,1); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
+
+// 高さ h（0 がくびれ、上がいま、下が昔）。いまの側 r²＝N²＋h²、始まりの側 r²＝N²−h²、とがった形 r＝N＋h
+const N=10,U=15,CX=300,Y0=372,LEN=[5,5.5,7,7]; let ph=0,t=0,playing=true,last=0;
+const rr=(h,m)=>{ if(h>=0) return Math.sqrt(N*N+h*h); const c=Math.max(0,N+h),b=Math.sqrt(Math.max(0,N*N-h*h)); return c+(b-c)*m; };
+function P(r,h,a){ return [CX+r*U*Math.cos(a),Y0-h*U*.92+r*U*.3*Math.sin(a)]; }
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,620); const f=t/LEN[ph],m=ph===0?0:ph===1?ease(f*1.5-.2):1;
+  const M=[['ふつうの時間のままだと、始まりはとがる','先の一点で、面が途切れる。第45章の行き止まり'],['始まりの近くで、時間の符号を裏返す','時間が、空間と同じ「向き」の一つになる。とがった先が、丸い底に替わる'],['丸い底に、縁はない','底まで下りて、そのまま進めば、反対側へ上がっていくだけ'],['くびれをはさんで、足す奇数の順が裏返る','下は 19、17、…、3、1。上は 1、3、5、…。同じ数を、逆の順に足している']][ph]; text(M[0],480,38,'#fff',25,'center'); text(M[1],480,68,ph===2?'#ffcf4a':'#cfd8ee',18,'center');
+  for(let h=-N;h<=12;h+=.5){ const r=rr(h,m),lo=h<0,mn=Math.abs(h)<.01; ctx.strokeStyle=mn?'#ffcf4a':lo?'rgba(255,130,110,'+(.35+.3*(h%1===0))+')':'rgba(110,165,255,'+(.3+.3*(h%1===0))+')'; ctx.lineWidth=mn?3:1.4; const [x,y]=P(0,h,0); ctx.beginPath(); ctx.ellipse(x,y,Math.max(.5,r*U),Math.max(.3,r*U*.3),0,0,7); ctx.stroke(); }
+  for(let i=0;i<16;i++){ const a=i*Math.PI/8; ctx.lineWidth=1.3; for(const [s,e,c] of [[-N,0,'rgba(255,130,110,.6)'],[0,12,'rgba(110,165,255,.55)']]){ ctx.strokeStyle=c; ctx.beginPath(); for(let j=0;j<=40;j++){ const q=j/40,h=s<0?-N*Math.cos(q*Math.PI/2):e*q; ctx.lineTo(...P(rr(h,m),h,a)); } ctx.stroke(); } }
+  text('いま',CX,Y0-12*U*.92-60,'#8db2ff',20,'center'); const by=Y0+N*U*.92;
+  if(ph===0){ ctx.strokeStyle='#ff7b6b'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(CX,by,16,0,7); ctx.stroke(); text('途切れる',CX+28,by+8,'#ff9d8f',21); }
+  if(ph===1) text('符号を裏返した所',CX+185,Y0+88,'#ff9d8f',19);
+  if(ph===2){ const s=(f*1.1)%1*2-1,g=s*Math.PI/2,h=-N*Math.cos(g),r=N*Math.sin(g),[x,y]=P(Math.abs(r),h,r<0?Math.PI*.85:Math.PI*.85-Math.PI); gasket(x,y+6,34,2,'#ffcf4a'); text('底を通り過ぎても、面は続いている',CX,by+42,'#ffcf4a',19,'center'); }
+  // 右：足し算
+  const X=690; if(ph===3){ const n=Math.floor(f*1.25*20); let v=0; text('半径² に足す数',X-20,128,'#8b97b3',17,'center'); for(let i=0;i<20;i++){ const d=i<10?19-2*i:2*(i-10)+1,y=588-i*22; if(i<n){ v+=d; ctx.fillStyle=i<10?'#ff8a78':'#7fb0ff'; ctx.fillRect(X-60,y-13,d*9,16); text('＋'+d,X-70,y+1,'#cfd8ee',16,'right'); } } text('半径² ＝ '+v,X+110,128,'#fff',22); ctx.strokeStyle='#ffcf4a'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X-120,588-10*22+8); ctx.lineTo(X+160,588-10*22+8); ctx.stroke(); text('くびれ',X+166,588-10*22+14,'#ffcf4a',17); text('いまの側',X+166,588-15*22,'#8db2ff',17); text('始まりの側',X+166,588-4*22,'#ff9d8f',17); }
+  else { const A=ph===0?[['半径 ＝ 時間','#ff9d8f'],['先のまわりを一周しても、','#cfd8ee'],['平らな面より短い。とがっている','#cfd8ee']]:[['始まりの側　半径² ＋ 時間² ＝ 一定','#ff9d8f'],['いまの側　　半径² − 時間² ＝ 一定','#8db2ff'],['違うのは、時間の前の符号だけ','#ffcf4a']]; A.forEach(([s,c],i)=>text(s,560,250+i*38,c,19)); } }
+function loop(now){ const dt=Math.min(.06,(now-last)/1000); last=now; if(playing){ t+=dt*$('speed').value/5; if(t>=LEN[ph]){ t=0; ph=(ph+1)%4; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ ph=+b.dataset.k; t=0; }); window.__at=(a,b)=>{ ph=a; t=b*LEN[a]; playing=false; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

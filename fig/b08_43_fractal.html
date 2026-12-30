@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図43-3　前の宇宙の残りの 1 から、次の宇宙が始まる</title>
+<meta name="claude:search" content="B13 のフラクタルな宇宙観の動く図。隣り合う数を足し、しきい値で発火させる規則だけで、前の宇宙に残った 1 から次の宇宙が始まり、13 倍ごとに同じ形がくり返して、陽子の大きさから銀河の泡まで届くようすを見る。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/640;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図43-3　前の宇宙の残りの 1 から、次の宇宙が始まる</h1>
+    <div class="sub">B13 の宇宙観。隣どうしを足し、しきい値で発火する。それだけで進む</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="640" aria-label="一つの 1 から足し算で広がる三角が、13 倍ごとに同じ形をくり返す図"></canvas>
+    <div class="ctrl"><button data-k="0">前の宇宙 B11</button><button data-k="3">B13 の始まり</button><button data-k="6">13 倍ずつ引く</button><button data-k="8">次の宇宙 B17</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read"></div>
+  </div>
+  <section class="desc">
+    <p>規則は一つだけ。隣り合う二つを足して、下に置く。しきい値に達したら発火し、その分を引いた残りだけを置く。</p>
+    <p>前の宇宙（B11）では、しきい値が 11。11 歩目に内側がいっせいに発火して、残りが全部 0 になり、端に 1 が残る。残った 1 の一つから、しきい値 13 の宇宙が始まる。</p>
+    <p>B13 の宇宙では、13 歩ごとに同じことが起きる。13 倍ずつ引いて見ると、どの番地でも同じ形が現れる。形は同じでも、大きさは、陽子、原子、人、地球、銀河と変わっていく。</p>
+    <p>13 の 52 乗歩目で、内側がもう一度いっせいに発火し、残った 1 が次の宇宙（B17）へ渡る。</p>
+    <p class="note">B13 の宇宙観を、足し算の規則で描いた模型。三角の濃さは残りの数の大きさで、0 の所は空けてある。はじめの 2,197 段は実際に足し算で作った図で、そこから先は、同じ図を 13 倍ずつ引く形で見せている。13 の 52 乗歩目に 1 だけが残ることは、検定 BB-7 で確かめた。右の梯子の並びは、序章の番地。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+
+// 規則はこれだけ：隣り合う二つを足す。しきい値 p に達したら発火し、p を引いた残りを置く
+function next(r,p){ const o=[r[0]]; for(let i=1;i<r.length;i++){ const s=r[i-1]+r[i]; o.push(s>=p?s-p:s); } o.push(r[r.length-1]); return o; }
+function fired(r,p){ const o=[0]; for(let i=1;i<r.length;i++) o.push(r[i-1]+r[i]>=p?1:0); o.push(0); return o; }
+const BL='#5fa8ff',GO='#ffcf4a',VI='#c79bff',MX=396;
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function gasket(x,y,s,lv,col,al){ ctx.globalAlpha=al===undefined?1:al; ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,1,lv); ctx.fill(); ctx.globalAlpha=1; }
+const ease=t=>{ t=Math.max(0,Math.min(1,t)); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
+// 一段ずつ：数字つきの三角
+const TOP=96,RH=36; function table(p,n){ const R=[[1]],F=[[0]]; for(let i=0;i<n;i++){ F.push(fired(R[i],p)); R.push(next(R[i],p)); } return {R,F}; }
+const T11=table(11,11),T13=table(13,13);
+function stair(T,p,t,col,fade){ // t：何段目まで出たか（小数）
+  const n=Math.floor(t),w=RH*1.13; for(let i=0;i<=Math.min(n,p);i++){ const al=i===n?ease((t-n)*3):1, y=TOP+i*RH; T.R[i].forEach((v,j)=>{ const x=MX+(j-i/2)*w, f=T.F[i][j]&&i===n&&t-n<.75, last=i===p&&(j===0||j===p); let a=al*(last?1:1-fade); if(f||(i===p&&!last&&t<p+1.3)){ const g=i===p?Math.max(0,1-(t-p)/1.3):1-(t-n)/.75; ctx.globalAlpha=a*g; const G=ctx.createRadialGradient(x,y,0,x,y,28); G.addColorStop(0,'#fff'); G.addColorStop(.35,'rgba(255,190,90,.9)'); G.addColorStop(1,'rgba(255,120,40,0)'); ctx.fillStyle=G; ctx.beginPath(); ctx.arc(x,y,28,0,7); ctx.fill(); ctx.globalAlpha=1; }
+      if(v){ gasket(x,y+3,RH*1.06,2,col,a*(.35+.65*v/p)); ctx.globalAlpha=a; text(v,x,y+9,'#fff',v>9?14:16,'center'); ctx.globalAlpha=1; } else { ctx.globalAlpha=a*.6; text('0',x,y+8,'#56637f',14,'center'); ctx.globalAlpha=1; } }); } }
+// 2197 段の図を先に作っておき、13 倍ずつ引いて見る
+const N=2197,big=[]; (function(){ const c=document.createElement('canvas'); c.width=c.height=N; const g=c.getContext('2d'),im=g.createImageData(N,N),d=im.data; let r=[1]; for(let i=0;i<N;i++){ const o=(N-i-1)>>1; for(let j=0;j<=i;j++){ const v=r[j]; if(v){ const q=(i*N+o+j)*4,k=.5+.5*v/12; d[q]=255*k; d[q+1]=207*k; d[q+2]=74*k; d[q+3]=255; } } r=next(r,13); } g.putImageData(im,0,0); big.push(c); let s=N; while(s>300){ s=Math.floor(s/2); const e=document.createElement('canvas'); e.width=e.height=s; const h=e.getContext('2d'); h.imageSmoothingQuality='high'; h.drawImage(big[big.length-1],0,0,s,s); big.push(e); } })();
+const VH=500; function zoomed(rowsSeen,al){ const s=VH*N/rowsSeen; let i=0; while(i<big.length-1&&big[i+1].width>=s*.9) i++; ctx.save(); ctx.beginPath(); ctx.rect(0,TOP-14,960,VH); ctx.clip(); ctx.globalAlpha=al===undefined?1:al; ctx.imageSmoothingEnabled=s<N*2; ctx.imageSmoothingQuality='high'; ctx.drawImage(big[i],MX-s*1.13/2,TOP-14,s*1.13,s); ctx.restore(); ctx.globalAlpha=1; ctx.imageSmoothingEnabled=true; }
+const PLACE=[[0,'プランク長'],[17,'陽子'],[22,'原子'],[25,'目に見える光の波'],[27,'植物の細胞'],[31,'人の背丈'],[37,'地球'],[38,'月の軌道'],[50,'銀河の円盤'],[52,'銀河がつくる泡']];
+function ladder(k,al){ ctx.globalAlpha=al; const X0=800,Y=v=>588-v*9.4; ctx.strokeStyle='#5d6f99'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(X0,Y(0)); ctx.lineTo(X0,Y(52)); ctx.stroke(); for(let i=0;i<=52;i++){ ctx.lineWidth=i%13?1:2.5; ctx.beginPath(); ctx.moveTo(X0,Y(i)); ctx.lineTo(X0+(i%13?7:15),Y(i)); ctx.stroke(); }
+  PLACE.forEach(([a,t])=>{ const on=k>=a-.3; text(t,X0+22,Y(a)+(a===38?-1:a===37?9:a===52?-1:a===50?7:6),on?'#fff':'#5f6c88',16); }); ctx.fillStyle='#ff7b72'; const y=Y(k); ctx.beginPath(); ctx.moveTo(X0-3,y); ctx.lineTo(X0-22,y-9); ctx.lineTo(X0-22,y+9); ctx.fill(); text(Math.floor(k+1e-6)+' 番地',X0-28,y+7,'#ff9d8f',19,'right'); ctx.globalAlpha=1; }
+function say(a,b,c){ text(a,480,38,'#fff',25,'center'); text(b,480,66,c||'#cfd8ee',18,'center'); }
+// 場面の並び [長さ（秒）, 描き方]
+const S=[
+ [2.6,t=>{ gasket(MX,TOP+3,RH*1.06,4,BL); text('1',MX,TOP+9,'#fff',16,'center'); say('プランク長より小さい、前の宇宙（B11）','ここも、一つの 1 から足し算で広がっている'); }],
+ [11*.62,t=>{ stair(T11,11,t*11,BL,0); say('隣り合う二つを足して、下に置く','足して 11 に達したら発火し、11 を引いた残りだけを置く'); }],
+ [4.6,t=>{ stair(T11,11,11+t*4.6,BL,0); say('11 歩目。内側が、いっせいに発火する','内側の残りは全部 0。両端に 1 だけが残る','#ffcf4a'); }],
+ [3.6,t=>{ const e=ease(t*1.15),x=MX-5.5*RH*1.13,y=TOP+11*RH,q=1-e; stairShrink(q,x,y,e); say('残った 1 の、たった一つ','これが、次の宇宙（B13）のはじめの 1 になる','#ffcf4a'); }],
+ [13*.5,t=>{ stair(T13,13,t*13,GO,0); ladder(0,ease(t*4)); say('B13 の宇宙が始まる','規則は同じ。発火するしきい値が 13 に替わっただけ'); }],
+ [3.6,t=>{ stair(T13,13,13+t*3.6,GO,0); ladder(1,1); say('13 歩目。また、いっせいに発火する','残った 1 と 1 が、それぞれ次の三角のはじめになる','#ffcf4a'); }],
+ [6,t=>{ const r=13*Math.pow(13,ease(t)); zoomed(Math.max(13,r),ease(t*6)); if(t<.2) stairScale(1-ease(t*5)); ladder(1+ease(t),1); say('引いて見ると、同じ形が並んでいる','小さな三角が集まって、また一つの大きな三角になる'); }],
+ [34,t=>{ const k=2+50*Math.pow(t,1.15),f=(k-2)%1; zoomed(169*Math.pow(13,f)); ladder(k,1); say('13 倍引くたびに、番地が一つ上がる。形は同じまま','足し算をくり返しているだけで、陽子の大きさから銀河の泡まで届く'); }],
+ [4.5,t=>{ zoomed(169,1-ease(t*1.6)); const g=Math.sin(Math.min(1,t*1.4)*Math.PI); ctx.globalAlpha=g; ctx.fillStyle='rgba(255,190,90,.9)'; ctx.fillRect(MX-282,TOP+VH-20,564,7); ctx.globalAlpha=1; [-1,1].forEach(s=>{ gasket(MX+s*282,TOP+VH-6,30,3,VI,ease(t*3)); }); ladder(52,1); say('13 の 52 乗歩目。内側が、いっせいに発火する','残るのは、また 1 だけ','#ffcf4a'); }],
+ [4,t=>{ const e=ease(t*1.4); gasket(lerp(MX-282,MX,e),lerp(TOP+VH-6,TOP+3,e),lerp(30,RH*1.06,e),4,VI); if(t>.6) text('1',MX,TOP+9,'#fff',16,'center'); say('その 1 から、次の宇宙（B17）が始まる','前の宇宙の残りが、次の宇宙のはじめになる'); }] ];
+function stairShrink(q,x,y,e){ const w=RH*1.13; ctx.globalAlpha=q*.9; T11.R.forEach((r,i)=>r.forEach((v,j)=>{ if(v&&!(i===11&&j===0)) gasket(MX+(j-i/2)*w*q,TOP+i*RH*q,RH*1.06*q,1,BL,q*.8); })); ctx.globalAlpha=1; const X=lerp(x,MX,e),Yy=lerp(y,TOP,e); gasket(X,Yy+3,RH*1.06*(1+.9*Math.sin(e*3.14)),4,e<.5?BL:GO); text('1',X,Yy+9,'#fff',16,'center'); }
+function stairScale(a){ ctx.globalAlpha=a; T13.R.slice(0,13).forEach((r,i)=>r.forEach((v,j)=>{ if(v) gasket(MX+(j-i/2)*RH*1.13,TOP+i*RH+3,RH*1.06,2,GO,a*(.35+.65*v/13)); })); ctx.globalAlpha=1; }
+let k=0,t=0,playing=true,last=0; const NAME=['前の宇宙 B11','B13 の始まり','13 倍ずつ引く','次の宇宙 B17'],GOTO=[0,3,6,8];
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,640); S[k][1](Math.min(1,t/S[k][0])); }
+function loop(now){ const dt=Math.min(.06,(now-last)/1000); last=now; if(playing){ t+=dt*$('speed').value/5; if(t>=S[k][0]){ t=0; k=(k+1)%S.length; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ k=+b.dataset.k; t=0; });
+window.__at=(a,b)=>{ k=a; t=b*S[a][0]; playing=false; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

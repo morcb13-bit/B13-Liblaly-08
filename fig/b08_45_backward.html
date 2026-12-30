@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図45-1　さかのぼると、必ず行き止まりになる</title>
+<meta name="claude:search" content="特異点定理の動く図。重力が引き合うだけなら、時間をさかのぼると、どんなむらがあっても決まった歩数のうちに宇宙の幅が 0 に着く。2 倍ずつ広がる宇宙も、整数の幅では 1 で止まる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/600;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図45-1　さかのぼると、必ず行き止まりになる</h1>
+    <div class="sub">模型。引き算だけで、宇宙の幅を昔へ戻す</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="600" aria-label="さかのぼるほど細くなっていく宇宙の幅の曲線"></canvas>
+    <div class="ctrl"><button data-k="0">速さが同じなら</button><button data-k="1">引き合うだけなら</button><button data-k="2">押し広げるなら</button><button data-k="3">2 倍ずつの宇宙</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+
+  </div>
+  <section class="desc">
+    <p>右の端がいま。左へ行くほど昔で、縦が宇宙の幅。昔へ一歩戻るごとに、その時の広がりの一歩ぶんを引いていく。</p>
+    <p>重力が引き合うだけなら、昔ほど広がりは速かったので、点線よりも早く幅が 0 に着く。引き合い方にどんなむらがあっても、逃げ道はない。</p>
+    <p>押し広げる働きがあると、0 を避けられる場合が出てくる。けれども、2 倍ずつ広がる宇宙も、整数の幅で昔へ戻すと、1 で止まる。</p>
+    <p class="note">引き合いのむらは、乱数ではなく、しきい値 11 の足し算の残り（第43章）で決めた。図は 16 通りと 9 通りで、本文の検定 SG-1 では 10,000 通りを調べた。2 倍の広がりは、見やすさのために 8 回ぶんだけ描いてある。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function gasket(x,y,s,lv,col,al){ ctx.globalAlpha=al===undefined?1:al; ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,1,lv); ctx.fill(); ctx.globalAlpha=1; }
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=t=>{ t=cl(t,0,1); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
+
+const W=1000000,D0=1000,X0=870,Y0=520,SX=.74,SY=.00039; // 右端がいま。左へ行くほど昔
+const RS=[]; { let r=[1]; while(RS.length<60000){ const o=[1]; for(let i=1;i<r.length;i++){ const s=r[i-1]+r[i]; o.push(s>=11?s-11:s); } o.push(1); r=o; for(let i=1;i<r.length-1;i++) RS.push(r[i]); } }
+function back(h,sign){ let w=W,d=D0,n=0; const p=[[0,w]],gap=1+h%7,amp=1+h%4; while(w>0&&n<1150){ w-=d; d+=sign*Math.floor(RS[(h*3701+Math.floor(n/gap))%RS.length]*amp/2); n++; p.push([n,Math.max(0,w)]); if(d<=0&&w>W*1.35) break; } return p; }
+const AT=[...Array(16)].map((_,i)=>back(i*5+3,1)),RE=[...Array(9)].map((_,i)=>back(i*3+1,-1));
+const PX=n=>X0-n*SX,PY=w=>Y0-w*SY; let ph=0,t=0,playing=true,last=0; const LEN=[5,9,8,10];
+function curve(p,f,col,wd){ const m=Math.floor((p.length-1)*f); ctx.strokeStyle=col; ctx.lineWidth=wd||2; ctx.beginPath(); for(let i=0;i<=m;i+=3) ctx.lineTo(PX(p[i][0]),Math.max(96,PY(p[i][1]))); ctx.lineTo(PX(p[m][0]),Math.max(96,PY(p[m][1]))); ctx.stroke(); return p[m]; }
+function axes(){ ctx.strokeStyle='#5d6f99'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(60,Y0); ctx.lineTo(X0,Y0); ctx.lineTo(X0,100); ctx.stroke(); text('いま',X0,Y0+28,'#dfe5f0',18,'center'); text('← 昔',66,Y0+56,'#8b97b3',18); text('幅 0',52,Y0+6,'#ff9d8f',17,'right'); gasket(X0,PY(W)+4,30,2,'#ffcf4a'); text('いまの幅',X0+4,PY(W)-20,'#ffcf4a',16,'center'); }
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,600); const f=t/LEN[ph];
+  const M=[['時間をさかのぼって、宇宙の幅を引いていく','広がる速さがずっと同じだったなら、1,000 歩で幅が 0 になる'],['重力は引き合う。だから昔は、もっと速く広がっていた','どんなむらのある引き合いでも、1,000 歩より早く 0 に着く'],['押し広げる働きがあれば、0 を避けることもできる','昔ほど、ゆっくり広がっていたことになる'],['2 倍ずつ広がる宇宙を、昔へ戻す','半分、また半分。整数の幅は、1 で止まる。それより前へは戻れない']][ph]; text(M[0],480,38,'#fff',25,'center'); text(M[1],480,68,ph===3?'#ffcf4a':'#cfd8ee',18,'center');
+  if(ph<3){ axes(); const g=ph?1:ease(f*1.5); ctx.setLineDash([8,7]); curve(back0,g,'#dfe5f0',2.5); ctx.setLineDash([]); if(g>=1) text('1,000 歩',PX(1000),Y0+28,'#dfe5f0',17,'center'); }
+  if(ph===1||ph===2){ AT.forEach((p,i)=>{ const g=ph===1?ease(cl(f*AT.length*1.15-i*.95,0,1)):1; if(g<=0) return; const e=curve(p,g,ph===1?'hsl('+(200+i*9)+',85%,70%)':'#33466f',ph===1?2.2:1.4); if(g>=1&&ph===1){ ctx.fillStyle='#ff7b6b'; ctx.beginPath(); ctx.arc(PX(e[0]),Y0,5,0,7); ctx.fill(); } }); if(ph===1&&f>.86) text('16 通りとも、0 に着いた',480,576,'#ff9d8f',21,'center'); }
+  if(ph===2){ RE.forEach((p,i)=>{ const g=ease(cl(f*RE.length*1.2-i*.95,0,1)); if(g>0) curve(p,g,'#7fd6a8',2.4); }); if(f>.8) text('緑：押し広げる働きがある場合',480,576,'#7fd6a8',19,'center'); }
+  if(ph===3){ const n=Math.min(8,Math.floor(f*11)); let x=850; for(let k=0;k<=n;k++){ const s=256/Math.pow(2,k),w=Math.max(4,s*1.05); x-=w/2+(k?14:0); gasket(x,Y0-s*.29,Math.max(5,s),s>20?2:0,k===8?'#ffcf4a':'#8db2ff'); if(s>30||k===8) text(s,x,Y0+28,k===8?'#ffcf4a':'#cfd8ee',18,'center'); x-=w/2; } if(n===8){ ctx.strokeStyle='#ff7b6b'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(x-24,Y0-70); ctx.lineTo(x-24,Y0+10); ctx.stroke(); text('行き止まり',x-34,Y0-30,'#ff9d8f',20,'right'); } text('← 昔',66,Y0+56,'#8b97b3',18); } }
+const back0=[]; for(let n=0;n<=1000;n++) back0.push([n,W-n*D0]);
+function loop(now){ const dt=Math.min(.06,(now-last)/1000); last=now; if(playing){ t+=dt*$('speed').value/5; if(t>=LEN[ph]){ t=0; ph=(ph+1)%4; } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ ph=+b.dataset.k; t=0; }); window.__at=(a,b)=>{ ph=a; t=b*LEN[a]; playing=false; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

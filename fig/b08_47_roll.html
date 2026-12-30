@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図終-1　光のギャスケットが光円錐の上を転がる</title>
+<meta name="claude:search" content="光円錐の上を、三角形のギャスケットが辺を軸に倒れながら転がっていく動く図。頂点へ向かって降りてくるが、着くことはなく、まわりを回り込んで、来たときと鏡対称の道を昇っていく。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/640;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図終-1　光のギャスケットが光円錐の上を転がる</h1>
+    <div class="sub">第1章の光円錐に、もう一度戻る</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="640" aria-label="光円錐の面の上を転がる三角形のギャスケット"></canvas>
+    <div class="ctrl"><button id="next">道を替える</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+    <div class="read"><div class="cell"><div class="k">何枚目</div><div class="v" id="r-i"></div></div><div class="cell"><div class="k">頂点までの距離²</div><div class="v" id="r-d"></div></div><div class="cell"><div class="k">この道で、いちばん近い距離²</div><div class="v" id="r-m"></div></div><div class="cell"><div class="k">いまの向き</div><div class="v" id="r-u"></div></div></div>
+  </div>
+  <section class="desc">
+    <p>光のギャスケットを、辺を軸にして一枚ずつ倒しながら、光円錐の上を転がす。黄色が上向き、青が下向きで、かわるがわる現れる。</p>
+    <p>頂点へ向かって降りてくるが、着くことはない。いちばん近づいた所で頂点のまわりを回り込み、来たときと鏡対称の道を昇っていく。</p>
+    <p>「道を替える」を押すと、頂点から離れた道に替わる。どの道でも、同じことが起きる。</p>
+    <p class="note">位置は整数 2 つの組で、倒すごとに（1, 1）と（2, −1）を交互に足している。距離² は、三角の中心を 3 倍の目盛りで数えた整数。円錐に巻き付けた表示は、観察者側の小数の計算。横にドラッグすると回せる。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function gasket(x,y,s,lv,col,al){ ctx.globalAlpha=al===undefined?1:al; ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,1,lv); ctx.fill(); ctx.globalAlpha=1; }
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=t=>{ t=cl(t,0,1); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
+
+// 円錐を切り開いた面の上で、三角を一枚ずつ倒す。位置は整数 2 つの組（中心は 3 倍の目盛り）
+const S3=Math.sqrt(3)/2,XY=(x,y)=>[x+y/2,y*S3], Q2=Math.SQRT2, SC=41; let row=1,i=0,f=0,T=0,playing=true,last=0,tr=[],hold=0; const A0=-8,NSTEP=30;
+function corner(i){ const a=A0+Math.floor(i/2),b=row; return i%2?[[a+1,b],[a,b+1],[a+1,b+1]]:[[a,b],[a+1,b],[a,b+1]]; }          // 上向き：3 つの角、下向き：3 つの角
+let th0=0,yaw=.5; function map(p,up){ const [X,Y]=p,r=Math.hypot(X,Y),t=Math.atan2(Y,X)*Q2+th0,c=Math.cos(t),s=Math.sin(t),q=r/Q2,n=(up||0)/Q2; return [q*c+n*c,q*s+n*s,q-n]; }
+const cy=Math.cos,PIT=.36; function pr(v){ const c=Math.cos(yaw),s=Math.sin(yaw),x=v[0]*c-v[1]*s,y=v[0]*s+v[1]*c; return [480+x*SC*1.12,585-(v[2]*Math.cos(PIT)-y*Math.sin(PIT))*SC*1.12,y]; }
+const mid=(a,b)=>a.map((v,k)=>(v+b[k])/2); function gsk(P,lv,col,al,lift){ if(lv){ const [a,b,c]=P,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a),m=lift?[(lift[0]+lift[1])/2,(lift[1]+lift[2])/2,(lift[2]+lift[0])/2]:0; gsk([a,ab,ca],lv-1,col,al,lift&&[lift[0],m[0],m[2]]); gsk([ab,b,bc],lv-1,col,al,lift&&[m[0],lift[1],m[1]]); gsk([ca,bc,c],lv-1,col,al,lift&&[m[2],m[1],lift[2]]); return; } const E=P.map((p,k)=>pr(map(p,lift?lift[k]:0))); ctx.globalAlpha=al; ctx.fillStyle=col; ctx.beginPath(); E.forEach(e=>ctx.lineTo(e[0],e[1])); ctx.closePath(); ctx.fill(); ctx.globalAlpha=1; }
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,640); for(let k=0;k<70;k++){ ctx.globalAlpha=.15+(k%5)*.07; ctx.fillStyle='#fff'; ctx.fillRect((k*137.5)%960,(k*71.3+k*k*.37)%640,1.5,1.5); } ctx.globalAlpha=1;
+  for(let r=1;r<=10;r++){ ctx.strokeStyle='rgba(120,150,210,.30)'; ctx.lineWidth=1; ctx.beginPath(); for(let j=0;j<=72;j++){ const t=j/72*2*Math.PI,e=pr([r/Q2*Math.cos(t),r/Q2*Math.sin(t),r/Q2]); ctx.lineTo(e[0],e[1]); } ctx.stroke(); }
+  ctx.strokeStyle='rgba(120,150,210,.22)'; for(let j=0;j<24;j++){ const t=j/24*2*Math.PI,a=pr([0,0,0]),e=pr([10/Q2*Math.cos(t),10/Q2*Math.sin(t),10/Q2]); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(e[0],e[1]); ctx.stroke(); }
+  tr.forEach((q,n)=>gsk(q.P.map(p=>XY(...p)),1,q.u?'#ffcf4a':'#7fb0ff',.34+.42*n/tr.length));
+  // 倒れている途中の一枚：共有する辺を軸に、残りの角が向こう側へまわる
+  const P=corner(i).map(p=>XY(...p)),N=corner(i+1).map(p=>XY(...p)),same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6, far=P.find(p=>!N.some(q=>same(p,q))),to=N.find(p=>!P.some(q=>same(p,q))),ed=P.filter(p=>N.some(q=>same(p,q))), e=ease(f),m=mid(far,to),w=Math.cos(e*Math.PI),L=Math.sin(e*Math.PI)*S3, pt=[m[0]+(far[0]-m[0])*w,m[1]+(far[1]-m[1])*w]; gsk([ed[0],ed[1],pt],2,(e<.5?i%2===0:i%2===1)?'#ffcf4a':'#7fb0ff',1,[0,0,L]);
+  const o=pr([0,0,0]); ctx.fillStyle='#ff7b6b'; ctx.beginPath(); ctx.arc(o[0],o[1],5,0,7); ctx.fill(); text('頂点',o[0]+16,o[1]+20,'#ff9d8f',18);
+  const g=corner(i),x=g[0][0]+g[1][0]+g[2][0],y=g[0][1]+g[1][1]+g[2][1],D=x*x+x*y+y*y; text('行けども行けども、頂点にたどり着けない',480,38,'#fff',25,'center'); text(i<NSTEP*.42?'光のギャスケットが、倒れながら降りてくる':i<NSTEP*.62?'頂点のまわりを回り込む':'来たときと鏡対称の道を、昇っていく',480,68,'#ffcf4a',18,'center');
+  $('r-i').textContent=(i+1)+' 枚目'; $('r-d').textContent=D; $('r-m').textContent=[3,12,39,75,129][row]; $('r-u').textContent=i%2?'下向き（1b）':'上向き（1a）'; }
+function loop(now){ const dt=Math.min(.06,(now-last)/1000); last=now; T+=dt; if(playing){ yaw+=dt*.05; if(hold>0) hold-=dt; else { f+=dt*$('speed').value/5*1.9; if(f>=1){ f=0; tr.push({P:corner(i),u:i%2===0}); i++; if(i>=NSTEP){ i=0; tr=[]; row=row%4+1; hold=.6; } } } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('next').onclick=()=>{ row=row%4+1; i=0; f=0; tr=[]; };
+let dr=null; cv.onpointerdown=e=>{ dr=e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointerup=()=>dr=null; cv.onpointermove=e=>{ if(dr!==null){ yaw+=(e.clientX-dr)*.008; dr=e.clientX; } };
+window.__at=(r,n,g)=>{ playing=false; row=r; tr=[]; for(i=0;i<n;i++) tr.push({P:corner(i),u:i%2===0}); f=g||.4; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>

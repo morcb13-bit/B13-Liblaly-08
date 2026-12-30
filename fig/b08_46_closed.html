@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図46-2　1 から始まり、1 で終わる、縁のない宇宙</title>
+<meta name="claude:search" content="縁のない閉じた宇宙の動く図。4 次元の 600 胞体を時間の順に切ると、頂点 1 個から始まって広がり、30 個でいちばん広くなり、また 1 個に戻る。120 個のどの頂点を始まりに選んでも同じ並びになる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:960/620;display:block;touch-action:none;cursor:default;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図46-2　1 から始まり、1 で終わる、縁のない宇宙</h1>
+    <div class="sub">模型。600 胞体を、時間の順に切る</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="620" aria-label="閉じた宇宙の切り口が、点から広がって点に戻る図"></canvas>
+    <div class="ctrl"><button id="sw">別の頂点を始まりにする</button><button id="one">次の切り口</button><button id="play">止める</button><label>速さ <input id="speed" type="range" min="1" max="12" value="5"></label></div>
+
+  </div>
+  <section class="desc">
+    <p>左が、閉じた宇宙の全体。上から下へ、時間の順に切っていく。右が、その時の切り口である。</p>
+    <p>切り口は、頂点 1 個から始まり、12 個、20 個と広がり、30 個でいちばん広くなって、また 1 個に戻る。</p>
+    <p>頂点 120 個のどれを始まりに選んでも、数の並びは 1、12、20、12、30、12、20、12、1 で変わらない。どの頂点にも隣が 12 個あり、縁はどこにもない。</p>
+    <p class="note">600 胞体という、4 次元の閉じた形を時間の順に切った模型。頂点は、整数 2 つの組（a＋bφ）で正確に作れる（検定 NB-2）。画面の座標と回転は、観察者側の小数の表示。</p>
+  </section>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); }
+function tri(x,y,s,up,lv){ const h=s*.866*up; if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; } tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function gasket(x,y,s,lv,col,al){ ctx.globalAlpha=al===undefined?1:al; ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,1,lv); ctx.fill(); ctx.globalAlpha=1; }
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=t=>{ t=cl(t,0,1); return t*t*(3-2*t); }, lerp=(a,b,t)=>a+(b-a)*t;
+
+// 600 胞体の頂点 120 個（a＋bφ の整数の組から）。始まりに選んだ頂点が上に来るように向きを替える
+const PH=(1+Math.sqrt(5))/2,V=[]; (function(){ for(let i=0;i<4;i++) for(const s of [1,-1]){ const v=[0,0,0,0]; v[i]=s; V.push(v); } for(let m=0;m<16;m++) V.push([0,1,2,3].map(i=>(m>>i&1?-1:1)/2)); const B=[PH/2,.5,(PH-1)/2,0]; const pm=[]; (function f(a,r){ if(!r.length){ let c=0; for(let i=0;i<4;i++) for(let j=i+1;j<4;j++) c+=a[i]>a[j]; if(c%2===0) pm.push(a); return; } r.forEach((x,i)=>f([...a,x],[...r.slice(0,i),...r.slice(i+1)])); })([],[0,1,2,3]); pm.forEach(p=>{ for(let m=0;m<8;m++){ const q=B.map((b,i)=>i<3&&(m>>i&1)?-b:b); V.push(p.map(i=>q[i])); } }); })();
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), W=[1,PH/2,.5,(PH-1)/2,0,-(PH-1)/2,-.5,-PH/2,-1], CN=[1,12,20,12,30,12,20,12,1];
+const NM=['点が一つ','正二十面体','正十二面体','大きい正二十面体','二十・十二面体（いちばん広い）','大きい正二十面体','正十二面体','正二十面体','点が一つ'];
+let LY=[],start=0; function build(k){ start=k; const u=V[k],E=[]; for(let i=0;i<4&&E.length<3;i++){ let e=[0,0,0,0]; e[i]=1; [u,...E].forEach(b=>{ const d=dot(e,b); e=e.map((x,j)=>x-d*b[j]); }); const n=Math.hypot(...e); if(n>.3) E.push(e.map(x=>x/n)); } if(E.length<3){ for(let i=3;i>=0&&E.length<3;i--){ let e=[0,0,0,0]; e[i]=1; [u,...E].forEach(b=>{ const d=dot(e,b); e=e.map((x,j)=>x-d*b[j]); }); const n=Math.hypot(...e); if(n>1e-6) E.push(e.map(x=>x/n)); } }
+  LY=W.map(w=>{ const P=V.filter(v=>Math.abs(dot(v,u)-w)<1e-6).map(v=>E.map(e=>dot(v,e))); let m=9; for(let i=1;i<P.length;i++) m=Math.min(m,Math.hypot(...P[0].map((x,j)=>x-P[i][j]))); const L=[]; P.forEach((p,i)=>P.forEach((q,j)=>{ if(j<i&&Math.abs(Math.hypot(...p.map((x,z)=>x-q[z]))-m)<1e-3) L.push([i,j]); })); return {P,L}; }); } build(0);
+let k=0,t=0,T=0,playing=true,last=0,turn=0; const CX=640,CY=316,R=205;
+function draw(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,620); text(k===0?'始まりは、1 個':k<4?'広がっていく':k===4?'いちばん広い所':k<8?'縮んでいく':'終わりも、1 個',480,38,'#fff',25,'center'); text(NM[k]+'　頂点 '+CN[k]+' 個',480,70,'#ffcf4a',20,'center');
+  // 左：閉じた宇宙全体と、いま見ている切り口
+  const gx=170,gy=316,g=150; ctx.strokeStyle='#5d6f99'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(gx,gy,g,0,7); ctx.stroke(); W.forEach((w,i)=>{ const y=gy-w*g,r=g*Math.sqrt(Math.max(0,1-w*w)); ctx.strokeStyle=i===k?'#ffcf4a':'#33446b'; ctx.lineWidth=i===k?4:1.5; ctx.beginPath(); ctx.ellipse(gx,y,Math.max(4,r),Math.max(3,r*.2),0,0,7); ctx.stroke(); text(CN[i],gx+g+30,y+(i===0?-4:i===8?16:6),i===k?'#ffcf4a':'#8b97b3',i===k?22:16,'center'); }); text('↓ 時間',16,gy-g-8,'#8b97b3',17); text('閉じた宇宙の全体',gx,gy+g+44,'#cfd8ee',17,'center');
+  // 右：切り口の形
+  const e=ease(t/.5),{P,L}=LY[k],sc=R*(.55+.45*e),a=T*.35,b=.42,co=Math.cos(a),si=Math.sin(a); const Q=P.map(([x,y,z])=>{ const X=x*co-y*si,Y=x*si+y*co; return [CX+X*sc,CY-(z*Math.cos(b)-Y*Math.sin(b))*sc,Y*Math.cos(b)+z*Math.sin(b)]; });
+  ctx.lineWidth=1.6; L.forEach(([i,j])=>{ const d=(Q[i][2]+Q[j][2])/2; ctx.strokeStyle='rgba(120,170,255,'+(.42-.3*d).toFixed(2)+')'; ctx.beginPath(); ctx.moveTo(Q[i][0],Q[i][1]); ctx.lineTo(Q[j][0],Q[j][1]); ctx.stroke(); }); Q.map((q,i)=>q).sort((p,q)=>q[2]-p[2]).forEach(q=>gasket(q[0],q[1]+3,P.length===1?64:24-9*q[2],P.length===1?4:2,'#ffcf4a',P.length===1?1:.95-.35*(q[2]+1)/2));
+  text('始まりに選んだ頂点：120 個のうちの '+(start+1)+' 番目',CX,572,'#cfd8ee',18,'center'); text(turn?'どれを始まりにしても、数の並びは変わらない':'どの頂点にも、隣は 12 個。縁はどこにもない',CX,600,'#8db2ff',18,'center'); }
+function loop(now){ const dt=Math.min(.06,(now-last)/1000); last=now; T+=dt; if(playing){ t+=dt*$('speed').value/5; if(t>(k===0||k===8||k===4?3:2.1)){ t=0; k++; if(k>8){ k=0; turn++; build((start+47)%120); } } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('one').onclick=()=>{ k=(k+1)%9; t=0; }; $('sw').onclick=()=>{ turn++; build((start+47)%120); }; window.__at=a=>{ k=a; t=1; playing=false; }; requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
