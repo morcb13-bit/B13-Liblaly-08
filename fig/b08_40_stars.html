@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>図40-1　どこに立っても自分が中心、でも景色は違う</title>
+<meta name="claude:search" content="ハッブルの法則をペンローズの五芒星で見る動く図。全体を同じ割合で広げると、どの五芒星に立っても、ほかの五芒星は遠いものほど速く離れる。左右で別の五芒星に立ち、景色の違いを色で示す。四角い格子に替えると、景色までどこも同じになる。">
+<style>
+:root{
+  --bg:#eceff4; --panel:#f8f9fb; --ink:#1b2333; --muted:#5d6779; --line:#cfd5df; --accent:#3b5bdb;
+  --ell:#2f6fdb; --par:#d08a00; --hyp:#d0453b; --cone:#8a93a6; --sea:#1f5fae; --land:#3d9a5b;
+  --f-disp:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0e131d;--panel:#151c29;--ink:#e3e8f1;--muted:#97a1b3;--line:#2a3446;--accent:#8ea6ff;--ell:#6f9dff;--par:#f0b040;--hyp:#ff7b72;--cone:#5e6880;--sea:#2f74c9;--land:#4cb46e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.7;margin:0;padding:24px 16px 40px}
+.wrap{max-width:860px;margin:0 auto;display:grid;gap:16px}
+h1{font-family:var(--f-disp);font-weight:800;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.25;margin:0}
+.sub{font-family:var(--f-mono);color:var(--muted);font-size:.9rem}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px}
+canvas{width:100%;aspect-ratio:4/3;display:block;touch-action:none;cursor:grab;background:#0b1220;border-radius:4px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font-family:var(--f-body);font-size:.9rem;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+label{font-size:.85rem;color:var(--muted);display:flex;gap:8px;align-items:center}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
+.cell .k{font-size:.75rem;color:var(--muted)}
+.cell .v{font-family:var(--f-mono);font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ext{font-size:.85rem;border:1px dashed var(--line);border-radius:4px;padding:6px 10px;color:var(--muted)}
+.bars{display:grid;gap:4px;font-size:.82rem}
+.bars .row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center}
+.bars .track{height:12px;background:var(--line);border-radius:2px;overflow:hidden}
+.bars .fill{height:100%;border-radius:2px}
+.bars .num{font-family:var(--f-mono);text-align:right;font-variant-numeric:tabular-nums}
+.bars .cap{color:var(--muted)}
+.desc{display:grid;gap:8px;font-size:.92rem}
+.desc p{margin:0}
+.eq{font-family:var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font-size:.9rem}
+.note{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header style="display:grid;gap:4px">
+    <h1>図40-1　どこに立っても自分が中心、でも景色は違う</h1>
+    <div class="sub">模型。五芒星一つを銀河一つに見立てる。五芒星そのものは大きくならない</div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" width="960" height="720" aria-label="二つの五芒星に立って見た、広がっていく景色"></canvas>
+    <div class="ctrl"><button id="play">止める</button><button id="next">立つ所を替える</button><button id="grid">四角い格子に替える</button><label>速さ <input id="speed" type="range" min="1" max="8" value="4"></label></div>
+    <div class="read"><div class="cell"><div class="k">はじめとくらべた広さ</div><div class="v" id="r-s"></div></div><div class="cell"><div class="k">近い相手：隔たり ÷ 一刻みの伸び</div><div class="v" id="r-a"></div></div><div class="cell"><div class="k">遠い相手：隔たり ÷ 一刻みの伸び</div><div class="v" id="r-b"></div></div><div class="cell"><div class="k">左右で同じ場所にあるもの（半径 30 の中）</div><div class="v" id="r-k"></div></div></div>
+  </div>
+  <section class="desc">
+    <p>左右の円は、同じ一枚の図を、別々の五芒星（赤）に立って見たもの。どちらも自分は動かず、ほかの五芒星がみな離れていく。矢印の長さが、離れる速さである。</p>
+    <p>隔たりを一刻みの伸びで割ると、近い相手でも遠い相手でも同じ数になる。どの五芒星に立っても、この数は変わらない。</p>
+    <p>青は、左右の円の同じ場所にある五芒星。黄は、片方の景色にしかない五芒星。広がり方は同じでも、景色は立つ所ごとに違う。「四角い格子に替える」を押すと、広がり方は同じまま、全部が青になる。</p>
+    <p>円の中の五芒星を押すと、そこへ立つ所が移る。</p>
+    <p class="note">五芒星の位置は、1〜13 の鎖を積んだ 910 環の図から取った整数 4 成分。一刻みごとに自分の一歩を足すだけで進めている。画面の座標と、隔たりの数値は、観察者側の小数の表示。結んだ線は、近い五芒星どうしを見やすくするためのもの。</p>
+  </section>
+</div>
+<script>const cv=document.getElementById('cv'),ctx=cv.getContext('2d'), $=id=>document.getElementById(id);
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif';
+// 2 段のシェルピンスキーのギャスケット（up = 1 なら上向き、-1 なら下向き）
+function gasket(x,y,s,up,col,lv){ ctx.fillStyle=col; ctx.beginPath(); tri(x,y,s,up,lv===undefined?2:lv); ctx.fill(); }
+function tri(x,y,s,up,lv){ const h=s*0.866*up;
+  if(!lv){ ctx.moveTo(x,y-h*2/3); ctx.lineTo(x-s/2,y+h/3); ctx.lineTo(x+s/2,y+h/3); ctx.closePath(); return; }
+  tri(x,y-h/3,s/2,up,lv-1); tri(x-s/4,y+h/6,s/2,up,lv-1); tri(x+s/4,y+h/6,s/2,up,lv-1); }
+function sky(){ ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,960,720); ctx.fillStyle='#fff'; for(let i=0;i<90;i++){ ctx.globalAlpha=.12+(i%5)*.07; ctx.fillRect((i*137.508)%960,(i*71.3+i*i*.37)%720,1.4,1.4);} ctx.globalAlpha=1; }
+function text(s,x,y,col,size,al){ ctx.fillStyle=col; ctx.font=(size||18)+'px '+FONT; ctx.textAlign=al||'left'; ctx.fillText(s,x,y); ctx.textAlign='left'; }
+
+
+
+
+// 五芒星。真ん中の五角形と、五つの先（一段のギャスケット）
+function star(x,y,r,rot,col){ const q=r*0.381966,P=(d,k)=>[x+d*Math.cos(rot+k*Math.PI/5),y+d*Math.sin(rot+k*Math.PI/5)], m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  ctx.fillStyle=col; ctx.beginPath(); const poly=p=>{ ctx.moveTo(...p[0]); p.slice(1).forEach(v=>ctx.lineTo(...v)); ctx.closePath(); };
+  poly([1,3,5,7,9].map(k=>P(q,k))); for(let k=0;k<10;k+=2){ const a=P(r,k),b=P(q,k+1),c=P(q,k-1); if(r<13){ poly([a,b,c]); continue; } const ab=m(a,b),bc=m(b,c),ca=m(c,a); poly([a,ab,ca]); poly([ab,b,bc]); poly([ca,bc,c]); } ctx.fill(); }
+function arrow(x0,y0,x1,y1,col,w){ const a=Math.atan2(y1-y0,x1-x0),h=4+w*2; ctx.strokeStyle=ctx.fillStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1-h*.7*Math.cos(a),y1-h*.7*Math.sin(a)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x1-h*Math.cos(a-.45),y1-h*Math.sin(a-.45)); ctx.lineTo(x1-h*Math.cos(a+.45),y1-h*Math.sin(a+.45)); ctx.closePath(); ctx.fill(); }
+
+// 910 環の図の五芒星 416 個。[整数 4 成分, 向き, 立ってよい（半径 30 の範囲が図の中に収まる）]
+const DATA=[[-63,17,-29,55,0,0],[-61,20,-26,57,0,0],[-60,12,-30,48,1,0],[-59,23,-23,59,0,0],[-58,8,-31,43,1,0],[-58,15,-27,50,1,0],[-57,26,-20,61,0,0],[-56,4,-32,38,1,0],[-56,18,-24,52,1,0],[-55,12,-27,45,0,0],[-55,29,-17,63,0,0],[-54,0,-33,33,1,0],[-54,21,-21,54,1,0],[-53,8,-28,40,0,0],[-53,15,-24,47,0,0],[-52,-4,-34,28,1,0],[-52,24,-18,56,1,0],[-51,4,-29,35,0,0],[-51,18,-21,49,0,0],[-50,-8,-35,23,1,0],[-50,10,-25,40,1,0],[-50,27,-15,58,1,0],[-49,0,-30,30,0,0],[-49,21,-18,51,0,0],[-48,-12,-36,18,1,0],[-48,6,-26,35,1,0],[-48,13,-22,42,1,0],[-48,30,-12,60,1,0],[-47,-4,-31,25,0,0],[-47,24,-15,53,0,0],[-46,-17,-38,12,0,0],[-46,2,-27,30,1,0],[-46,16,-19,44,1,0],[-45,-8,-32,20,0,0],[-45,10,-22,37,0,0],[-45,27,-12,55,0,0],[-44,-2,-28,25,1,0],[-44,19,-16,46,1,0],[-43,-15,-35,12,1,0],[-43,-12,-33,15,0,0],[-43,6,-23,32,0,0],[-43,13,-19,39,0,0],[-43,31,-8,58,1,0],[-42,-6,-29,20,1,0],[-42,22,-13,48,1,0],[-41,-20,-37,6,0,0],[-41,2,-24,27,0,0],[-41,16,-16,41,0,0],[-40,-10,-30,15,1,0],[-40,8,-20,32,1,0],[-40,25,-10,50,1,0],[-40,28,-8,53,0,0],[-39,-2,-25,22,0,0],[-39,19,-13,43,0,0],[-38,-18,-34,6,1,0],[-38,-15,-32,9,0,0],[-38,4,-21,27,1,0],[-38,11,-17,34,1,1],[-38,32,-4,56,1,0],[-37,-6,-26,17,0,0],[-37,22,-10,45,0,0],[-36,-23,-36,0,0,0],[-36,0,-22,22,1,0],[-36,14,-14,36,1,1],[-35,-13,-29,9,1,0],[-35,-10,-27,12,0,0],[-35,8,-17,29,0,1],[-35,26,-6,48,1,0],[-35,29,-4,51,0,0],[-34,-4,-23,17,1,0],[-34,17,-11,38,1,1],[-33,-21,-33,0,1,0],[-33,-18,-31,3,0,0],[-33,4,-18,24,0,1],[-33,11,-14,31,0,1],[-33,33,0,54,1,0],[-32,-8,-24,12,1,0],[-32,20,-8,40,1,0],[-32,23,-6,43,0,0],[-31,-26,-35,-6,0,0],[-31,0,-19,19,0,1],[-31,14,-11,33,0,1],[-30,-16,-28,3,1,0],[-30,-13,-26,6,0,0],[-30,6,-15,24,1,1],[-30,27,-2,46,1,0],[-30,30,0,49,0,0],[-29,-4,-20,14,0,1],[-29,17,-8,35,0,1],[-28,-24,-32,-6,1,0],[-28,-21,-30,-3,0,0],[-28,2,-16,19,1,1],[-28,9,-12,26,1,1],[-28,34,4,52,1,0],[-27,-11,-23,6,1,1],[-27,-8,-21,9,0,1],[-27,21,-4,38,1,0],[-27,24,-2,41,0,0],[-26,-29,-34,-12,0,0],[-26,-2,-17,14,1,1],[-26,12,-9,28,1,1],[-25,-19,-27,-3,1,0],[-25,-16,-25,0,0,0],[-25,6,-12,21,0,1],[-25,28,2,44,1,0],[-25,31,4,47,0,0],[-24,-6,-18,9,1,1],[-24,15,-6,30,1,1],[-24,18,-4,33,0,1],[-23,-27,-31,-12,1,0],[-23,-24,-29,-9,0,0],[-23,2,-13,16,0,1],[-23,9,-9,23,0,1],[-23,35,8,50,1,0],[-22,-14,-22,0,1,1],[-22,-11,-20,3,0,1],[-22,22,0,36,1,0],[-22,25,2,39,0,0],[-21,-2,-14,11,0,1],[-21,12,-6,25,0,1],[-20,-22,-26,-9,1,0],[-20,-19,-24,-6,0,0],[-20,4,-10,16,1,1],[-20,29,6,42,1,0],[-20,32,8,45,0,0],[-19,-9,-17,3,1,1],[-19,-6,-15,6,0,1],[-19,16,-2,28,1,1],[-19,19,0,31,0,1],[-18,-30,-30,-18,1,0],[-18,-27,-28,-15,0,0],[-18,0,-11,11,1,1],[-18,7,-7,18,1,1],[-18,36,12,48,1,0],[-17,-17,-21,-6,1,1],[-17,-14,-19,-3,0,1],[-17,23,4,34,1,0],[-17,26,6,37,0,0],[-16,-4,-12,6,1,1],[-16,10,-4,20,1,1],[-16,13,-2,23,0,1],[-15,-25,-25,-15,1,0],[-15,-22,-23,-12,0,0],[-15,4,-7,13,0,1],[-15,30,10,40,1,0],[-15,33,12,43,0,0],[-14,-12,-16,-3,1,1],[-14,-9,-14,0,0,1],[-14,17,2,26,1,1],[-14,20,4,29,0,1],[-13,0,-8,8,0,1],[-13,7,-4,15,0,1],[-12,-31,-27,-23,1,0],[-12,-28,-25,-20,0,0],[-12,-20,-20,-12,1,0],[-12,-17,-18,-9,0,1],[-12,24,8,32,1,0],[-12,27,10,35,0,0],[-12,35,15,43,1,0],[-12,38,17,46,0,0],[-11,-7,-11,0,1,1],[-11,-4,-9,3,0,1],[-11,11,0,18,1,1],[-11,14,2,21,0,1],[-10,2,-5,8,1,1],[-9,-26,-22,-20,1,0],[-9,-23,-20,-17,0,0],[-9,-15,-15,-9,1,1],[-9,-12,-13,-6,0,1],[-9,18,6,24,1,1],[-9,21,8,27,0,1],[-9,29,13,35,1,0],[-9,32,15,38,0,0],[-8,-2,-6,3,1,1],[-8,5,-2,10,1,1],[-8,8,0,13,0,1],[-6,-32,-24,-28,1,0],[-6,-29,-22,-25,0,0],[-6,-21,-17,-17,1,0],[-6,-18,-15,-14,0,1],[-6,-10,-10,-6,1,1],[-6,-7,-8,-3,0,1],[-6,12,4,16,1,1],[-6,15,6,19,0,1],[-6,23,11,27,1,1],[-6,26,13,30,0,0],[-6,34,18,38,1,0],[-6,37,20,41,0,0],[-5,2,-2,5,0,1],[-3,-27,-19,-25,1,0],[-3,-24,-17,-22,0,0],[-3,-16,-12,-14,1,1],[-3,-13,-10,-11,0,1],[-3,-5,-5,-3,1,1],[-3,-2,-3,0,0,1],[-3,6,2,8,1,1],[-3,9,4,11,0,1],[-3,17,9,19,1,1],[-3,20,11,22,0,1],[-3,28,16,30,1,0],[-3,31,18,33,0,0],[0,-33,-21,-33,1,0],[0,-30,-19,-30,0,0],[0,-22,-14,-22,1,0],[0,-19,-12,-19,0,1],[0,-11,-7,-11,1,1],[0,-8,-5,-8,0,1],[0,0,0,0,1,1],[0,3,2,3,0,1],[0,11,7,11,1,1],[0,14,9,14,0,1],[0,22,14,22,1,1],[0,25,16,25,0,0],[0,33,21,33,1,0],[0,36,23,36,0,0],[3,-28,-16,-30,1,0],[3,-25,-14,-27,0,0],[3,-17,-9,-19,1,1],[3,-14,-7,-16,0,1],[3,-6,-2,-8,1,1],[3,-3,0,-5,0,1],[3,5,5,3,1,1],[3,8,7,6,0,1],[3,16,12,14,1,1],[3,19,14,17,0,1],[3,27,19,25,1,0],[3,30,21,28,0,0],[5,0,3,-3,0,1],[6,-34,-18,-38,1,0],[6,-31,-16,-35,0,0],[6,-23,-11,-27,1,0],[6,-20,-9,-24,0,1],[6,-12,-4,-16,1,1],[6,-9,-2,-13,0,1],[6,10,10,6,1,1],[6,13,12,9,0,1],[6,21,17,17,1,1],[6,24,19,20,0,0],[6,32,24,28,1,0],[6,35,26,31,0,0],[8,-5,2,-10,1,1],[8,2,6,-3,1,1],[8,5,8,0,0,1],[9,-29,-13,-35,1,0],[9,-26,-11,-32,0,0],[9,-18,-6,-24,1,1],[9,-15,-4,-21,0,1],[9,15,15,9,1,1],[9,18,17,12,0,1],[9,26,22,20,1,0],[9,29,24,23,0,0],[10,-2,5,-8,1,1],[11,-11,0,-18,1,1],[11,-8,2,-15,0,1],[11,7,11,0,1,1],[11,10,13,3,0,1],[12,-35,-15,-43,1,0],[12,-32,-13,-40,0,0],[12,-24,-8,-32,1,0],[12,-21,-6,-29,0,1],[12,20,20,12,1,0],[12,23,22,15,0,0],[12,31,27,23,1,0],[12,34,29,26,0,0],[13,-5,5,-13,0,1],[13,2,9,-6,0,1],[14,-17,-2,-26,1,1],[14,-14,0,-23,0,1],[14,12,16,3,1,1],[14,15,18,6,0,1],[15,-30,-10,-40,1,0],[15,-27,-8,-37,0,0],[15,-2,8,-11,0,1],[15,25,25,15,1,0],[15,28,27,18,0,0],[16,-10,4,-20,1,1],[16,4,12,-6,1,1],[16,7,14,-3,0,1],[17,-23,-4,-34,1,1],[17,-20,-2,-31,0,1],[17,17,21,6,1,0],[17,20,23,9,0,0],[18,-36,-12,-48,1,0],[18,-33,-10,-45,0,0],[18,-7,7,-18,1,1],[18,0,11,-11,1,1],[18,30,30,18,1,0],[19,-16,2,-28,1,1],[19,-13,4,-25,0,1],[19,9,17,-3,1,1],[19,12,19,0,0,1],[20,-29,-6,-42,1,0],[20,-26,-4,-39,0,0],[20,-4,10,-16,1,1],[20,22,26,9,1,0],[20,25,28,12,0,0],[21,-10,7,-23,0,1],[21,4,15,-9,0,1],[22,-22,0,-36,1,1],[22,-19,2,-33,0,1],[22,14,22,0,1,0],[22,17,24,3,0,0],[23,-35,-8,-50,1,0],[23,-32,-6,-47,0,0],[23,-7,10,-21,0,1],[23,0,14,-14,0,1],[23,27,31,12,1,0],[24,-15,6,-30,1,1],[24,6,18,-9,1,1],[24,9,20,-6,0,1],[25,-28,-2,-44,1,0],[25,-25,0,-41,0,0],[25,-4,13,-19,0,1],[25,19,27,3,1,0],[25,22,29,6,0,0],[26,-38,-8,-55,0,0],[26,-12,9,-28,1,1],[26,2,17,-14,1,1],[27,-21,4,-38,1,1],[27,-18,6,-35,0,1],[27,11,23,-6,1,0],[27,14,25,-3,0,0],[28,-34,-4,-52,1,0],[28,-31,-2,-49,0,0],[28,-9,12,-26,1,1],[28,-2,16,-19,1,1],[28,24,32,6,1,0],[29,-15,9,-33,0,1],[29,6,21,-12,0,1],[30,-27,2,-46,1,0],[30,-24,4,-43,0,0],[30,-6,15,-24,1,1],[30,16,28,-3,1,0],[30,19,30,0,0,0],[31,-37,-4,-57,0,0],[31,-12,12,-31,0,1],[31,2,20,-17,0,1],[32,-20,8,-40,1,0],[32,8,24,-12,1,0],[32,11,26,-9,0,0],[33,-33,0,-54,1,0],[33,-30,2,-51,0,0],[33,-9,15,-29,0,1],[33,-2,19,-22,0,1],[33,21,33,0,1,0],[34,-17,11,-38,1,0],[34,4,23,-17,1,1],[35,-26,6,-48,1,0],[35,-23,8,-45,0,0],[35,-6,18,-27,0,1],[35,13,29,-9,1,0],[35,16,31,-6,0,0],[36,-36,0,-59,0,0],[36,-14,14,-36,1,0],[36,0,22,-22,1,1],[37,-20,11,-43,0,0],[37,8,27,-15,0,0],[38,-32,4,-56,1,0],[38,-29,6,-53,0,0],[38,-11,17,-34,1,0],[38,-4,21,-27,1,1],[38,18,34,-6,1,0],[39,-17,14,-41,0,0],[39,4,26,-20,0,0],[40,-25,10,-50,1,0],[40,-8,20,-32,1,0],[40,10,30,-15,1,0],[40,13,32,-12,0,0],[41,-35,4,-61,0,0],[41,-14,17,-39,0,0],[41,0,25,-25,0,0],[42,-22,13,-48,1,0],[42,6,29,-20,1,0],[43,-31,8,-58,1,0],[43,-28,10,-55,0,0],[43,-11,20,-37,0,0],[43,-4,24,-30,0,0],[43,15,35,-12,1,0],[44,-19,16,-46,1,0],[44,2,28,-25,1,0],[45,-25,13,-53,0,0],[45,-8,23,-35,0,0],[45,10,33,-18,0,0],[46,-34,8,-63,0,0],[46,-16,19,-44,1,0],[46,-2,27,-30,1,0],[47,-22,16,-51,0,0],[47,6,32,-23,0,0],[48,-30,12,-60,1,0],[48,-13,22,-42,1,0],[48,-6,26,-35,1,0],[48,12,36,-18,1,0],[49,-19,19,-49,0,0],[49,2,31,-28,0,0],[50,-27,15,-58,1,0],[50,-10,25,-40,1,0],[50,8,35,-23,1,0],[51,-16,22,-47,0,0],[51,-2,30,-33,0,0],[52,-24,18,-56,1,0],[52,4,34,-28,1,0],[53,-13,25,-45,0,0],[53,-6,29,-38,0,0],[54,-21,21,-54,1,0],[54,0,33,-33,1,0],[55,-10,28,-43,0,0],[55,8,38,-26,0,0],[56,-18,24,-52,1,0],[56,-4,32,-38,1,0],[57,4,37,-31,0,0],[58,-15,27,-50,1,0],[58,-8,31,-43,1,0],[59,0,36,-36,0,0],[60,-12,30,-48,1,0],[61,-4,35,-41,0,0],[63,-8,34,-46,0,0]];
+const E=[0,1,2,3].map(k=>{ const a=(k*36-18)*Math.PI/180; return [Math.cos(a),Math.sin(a)]; });
+const PEN=DATA.map(d=>({z:d.slice(0,4),x:0,y:0,o:d[4],ok:d[5]})); 
+const SQ=[]; for(let i=-9;i<=9;i++) for(let j=-9;j<=9;j++) SQ.push({z:[i,j,0,0],o:0,ok:Math.abs(i)<5&&Math.abs(j)<5?1:0});
+PEN.forEach(s=>{ s.x=s.z.reduce((v,c,k)=>v+c*E[k][0],0); s.y=s.z.reduce((v,c,k)=>v+c*E[k][1],0); }); SQ.forEach(s=>{ s.x=s.z[0]*8; s.y=s.z[1]*8; });
+let sq=false,G=PEN,playing=true,hold=0,acc=0,n=0,LK=[]; const N0=60,N1=150;           // 一番地の幅 60 → 150。一刻みに 1 ずつ足す
+const C=[[245,300],[715,300]],RV=222,K=RV/30; let who=[0,0],turn=0;
+function links(){ LK=[]; const L=sq?8.01:6.86; G.forEach((a,i)=>{ for(let j=0;j<i;j++){ const b=G[j]; if(Math.hypot(a.x-b.x,a.y-b.y)<L) LK.push([i,j]); } }); }
+const OKS=()=>G.map((s,i)=>s.ok?i:-1).filter(i=>i>=0);
+const PAIRS=[[7,90],[31,120],[55,12],[140,70],[100,22]];
+function pick(){ const o=OKS(),p=PAIRS[turn%PAIRS.length]; who=[o[p[0]%o.length],o[p[1]%o.length]]; }
+function reset(){ n=0; hold=0; G.forEach(s=>{ s.p=s.z.map(v=>v*N0); }); }                 // はじめの位置
+function step(){ G.forEach(s=>{ for(let k=0;k<4;k++) s.p[k]+=s.z[k]; }); n++; }            // 一刻み：自分の一歩を足すだけ
+const px=s=>sq?[s.p[0]*8,s.p[1]*8]:[s.p.reduce((v,c,k)=>v+c*E[k][0],0),s.p.reduce((v,c,k)=>v+c*E[k][1],0)];
+const key=(a,b)=>a.z.map((v,k)=>v-b.z[k]).join();
+function draw(){ sky(); let same=0,all=0; const pos=G.map(px), KS=C.map((c,w)=>new Set(G.filter(s=>Math.hypot(s.x-G[who[w]].x,s.y-G[who[w]].y)<30).map(s=>key(s,G[who[w]])))); const info=[];
+  C.forEach((c,w)=>{ const me=who[w],O=pos[me],X=i=>c[0]+(pos[i][0]-O[0])/N0*K,Y=i=>c[1]+(pos[i][1]-O[1])/N0*K;
+    ctx.save(); ctx.beginPath(); ctx.arc(c[0],c[1],RV,0,7); ctx.fillStyle='#0f1930'; ctx.fill(); ctx.clip();
+    ctx.strokeStyle='#4a5a80'; ctx.globalAlpha=.55; ctx.lineWidth=1.2; ctx.beginPath(); LK.forEach(([i,j])=>{ const x=X(i),y=Y(i); if(Math.hypot(x-c[0],y-c[1])>RV+120) return; ctx.moveTo(x,y); ctx.lineTo(X(j),Y(j)); }); ctx.stroke(); ctx.globalAlpha=1;
+    G.forEach((s,i)=>{ if(i===me) return; const x=X(i),y=Y(i),dx=x-c[0],dy=y-c[1]; if(Math.hypot(dx,dy)>RV+14) return; const both=KS[1-w].has(key(s,G[me])), col=both?'#7fb0ff':'#ffd84a'; if(w===0){ all++; if(both) same++; }
+      const f=.2*N0/(N0+n); arrow(x,y,x+dx*f*1.5,y+dy*f*1.5,both?'#5f86cc':'#c9a53a',1.6); star(x,y,11,(s.o*36+(sq?-18:PHASE))*Math.PI/180,col); });
+    star(c[0],c[1],16,(G[me].o*36+(sq?-18:PHASE))*Math.PI/180,'#ff7b72'); ctx.restore(); ctx.strokeStyle='#5d6f99'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(c[0],c[1],RV,0,7); ctx.stroke();
+    text(w?'別の'+(sq?'点':'五芒星')+'に立つ':'ある'+(sq?'点':'五芒星')+'に立つ',c[0],46,'#ff9d8f',21,'center'); });
+  const s=N0+n; text('どちらも自分（赤）が真ん中。遠いものほど、矢印が長い',480,570,'#dfe5f0',21,'center');
+  text(sq?'四角い格子では、景色までどこも同じ':'青：左右の同じ場所にある　黄：片方の景色にしかない',480,602,sq?'#8db2ff':'#ffd84a',19,'center');
+  // 隔たりと一歩：左の景色の、近い一つと遠い一つ
+  const o=G[who[0]], ds=G.map((q,i)=>[Math.hypot(q.x-o.x,q.y-o.y),i]).filter(v=>v[0]>1&&v[0]<30).sort((a,b)=>a[0]-b[0]), A=ds[0][0],B=ds[ds.length-1][0]; const M=780/(B*N1);
+  [[A,640,'近い'],[B,672,'遠い']].forEach(([d,y,t])=>{ text(t,82,y+6,'#aab3c5',17,'right'); ctx.fillStyle='#33456e'; ctx.fillRect(92,y-7,d*s*M,14); ctx.fillStyle='#ff7b72'; const h=d*10*M; ctx.fillRect(92+d*s*M-h,y-7,h,14); }); text('帯：隔たり　赤：10 刻みで伸びる分',480,710,'#aab3c5',16,'center');
+  $('r-s').textContent=(s/N0).toFixed(2)+' 倍'; $('r-a').textContent=(A*s).toFixed(0)+' ÷ '+A.toFixed(2)+' ＝ '+s; $('r-b').textContent=(B*s).toFixed(0)+' ÷ '+B.toFixed(2)+' ＝ '+s; const kk=[...KS[0]].filter(k=>KS[1].has(k)).length-1; $('r-k').textContent=kk+' 個（左 '+(KS[0].size-1)+'、右 '+(KS[1].size-1)+'）'; }
+const PHASE=18;
+function load(){ G=sq?SQ:PEN; links(); pick(); reset(); }
+let last=0; function loop(now){ const dt=Math.min(60,now-last); last=now; if(playing){ if(n<N1-N0){ acc+=dt*$('speed').value*.0035; while(acc>=1&&n<N1-N0){ step(); acc--; } } else if((hold+=dt)>2200){ turn++; pick(); reset(); } } draw(); requestAnimationFrame(loop); }
+$('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'止める':'再生'; }; $('next').onclick=()=>{ turn++; pick(); reset(); }; $('grid').onclick=e=>{ sq=!sq; turn=0; e.target.textContent=sq?'ペンローズに戻す':'四角い格子に替える'; load(); };
+cv.style.cursor='pointer'; cv.onclick=e=>{ const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*720/r.height,w=x<480?0:1,pos=G.map(px),O=pos[who[w]]; if(Math.hypot(x-C[w][0],y-C[w][1])>RV) return; let b=-1,m=1e9; G.forEach((s,i)=>{ if(!s.ok) return; const d=Math.hypot(C[w][0]+(pos[i][0]-O[0])/N0*K-x,C[w][1]+(pos[i][1]-O[1])/N0*K-y); if(d<m){ m=d; b=i; } }); who[w]=b; };
+load(); requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
